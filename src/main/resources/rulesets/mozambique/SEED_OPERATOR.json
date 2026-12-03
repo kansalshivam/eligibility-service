@@ -1,0 +1,90 @@
+{
+  "code": "MZ_SEED_OPERATOR_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_SEED_OPERATOR",
+    "text": {
+      "en": "Seed producer and processor registration: who can apply",
+      "pt": "Registo de produtor e processador de sementes: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "SEED_OPERATOR"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_OPERATOR_R1",
+        "text": {
+          "en": "The operator has land, storage and equipment suitable for seed production or processing.",
+          "pt": "O operador dispõe de terra, armazém e equipamento adequados à produção ou processamento de sementes."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_OPERATOR_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_OPERATOR_R2",
+        "text": {
+          "en": "A named seed technician oversees the operation.",
+          "pt": "Um técnico de sementes designado supervisiona a actividade."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_OPERATOR_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_OPERATOR_R3",
+        "text": {
+          "en": "Only varieties registered with the authority are produced for sale.",
+          "pt": "Apenas são produzidas para venda variedades registadas junto da autoridade."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_OPERATOR_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_OPERATOR_R4",
+        "text": {
+          "en": "Each operator type and crop group needs its own licence.",
+          "pt": "Cada tipo de operador e grupo de culturas requer licença própria."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_OPERATOR_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ]
+}

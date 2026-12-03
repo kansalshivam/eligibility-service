@@ -1,0 +1,186 @@
+{
+  "_about": [
+    "STAND-IN RECORDS FOR LOCAL RUNS AND TESTS ONLY. Made-up, not real registrations or restrictions.",
+    "Same shape as DIGIT 3.0 RegistryData. On DIGIT the service asks the real Registry instead (registry.mode: digit).",
+    "Keys lnp:<TYPE> stand in for licences LnP issued (on DIGIT the service asks LnP's licence search)."
+  ],
+  "slaughterhouse-registration": [
+    {
+      "registryId": "SH-TEST-001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "registrationNo": "MZ-SH-0001",
+        "name": "Test slaughterhouse A"
+      }
+    },
+    {
+      "registryId": "SH-TEST-002",
+      "isActive": true,
+      "effectiveFrom": "2025-01-01T00:00:00Z",
+      "effectiveTo": "2026-06-30T00:00:00Z",
+      "data": {
+        "registrationNo": "MZ-SH-0002",
+        "name": "Test slaughterhouse B (registration ended)"
+      }
+    }
+  ],
+  "transporter-registration": [
+    {
+      "registryId": "TR-TEST-001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "registrationNo": "MZ-TR-0001"
+      }
+    },
+    {
+      "registryId": "TR-TEST-002",
+      "isActive": false,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "registrationNo": "MZ-TR-0002"
+      }
+    }
+  ],
+  "veterinary-movement-restriction": [
+    {
+      "registryId": "VR-TEST-001",
+      "isActive": true,
+      "effectiveFrom": "2026-11-01T00:00:00Z",
+      "effectiveTo": "2027-01-31T00:00:00Z",
+      "data": {
+        "district": "TEST_DISTRICT_RESTRICTED"
+      }
+    }
+  ],
+  "lnp:FERT_OPERATOR": [
+    {
+      "registryId": "MZ-FO-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-FO-0001",
+        "note": "valid"
+      }
+    },
+    {
+      "registryId": "MZ-FO-0002",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": "2026-06-30T00:00:00Z",
+      "data": {
+        "certificateNumber": "MZ-FO-0002",
+        "note": "expired"
+      }
+    }
+  ],
+  "lnp:SEED_OPERATOR": [
+    {
+      "registryId": "MZ-SO-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-SO-0001",
+        "note": "valid"
+      }
+    }
+  ],
+  "lnp:SEED_VARIETY": [
+    {
+      "registryId": "MZ-SV-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-SV-0001",
+        "note": "valid"
+      }
+    }
+  ],
+  "lnp:HEI_LICENCE": [
+    {
+      "registryId": "MZ-HEI-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-HEI-0001",
+        "note": "valid"
+      }
+    },
+    {
+      "registryId": "MZ-HEI-0002",
+      "isActive": false,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-HEI-0002",
+        "note": "suspended"
+      }
+    }
+  ],
+  "lnp:VET_ESTABLISHMENT": [
+    {
+      "registryId": "MZ-VE-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-VE-0001",
+        "note": "valid"
+      }
+    }
+  ],
+  "lnp:WATER_USE": [
+    {
+      "registryId": "MZ-WU-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-WU-0001",
+        "note": "valid"
+      }
+    }
+  ],
+  "lnp:TRAINING_PROVIDER": [
+    {
+      "registryId": "MZ-TP-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "certificateNumber": "MZ-TP-0001",
+        "note": "valid"
+      }
+    }
+  ],
+  "social-registry-poverty-verification": [
+    {
+      "registryId": "HH-TEST-0001",
+      "isActive": true,
+      "effectiveFrom": "2026-01-01T00:00:00Z",
+      "effectiveTo": null,
+      "data": {
+        "householdId": "MZ-HH-0001",
+        "verified": "poor"
+      }
+    },
+    {
+      "registryId": "HH-TEST-0002",
+      "isActive": true,
+      "effectiveFrom": "2024-01-01T00:00:00Z",
+      "effectiveTo": "2025-12-31T00:00:00Z",
+      "data": {
+        "householdId": "MZ-HH-0002",
+        "verified": "poor (verification expired)"
+      }
+    }
+  ]
+}

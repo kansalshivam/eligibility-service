@@ -1,0 +1,44 @@
+{
+  "machine": "Windows ARM64, 8 cores",
+  "jar": "eligibility-service-0.2.0.jar",
+  "note": "local, stand-in registry, no network between host and block",
+  "cases": {
+    "licence, eligible (form answers only)": {
+      "calls": 500,
+      "http": [
+        200
+      ],
+      "p50_ms": 5.14,
+      "p95_ms": 27.37,
+      "p99_ms": 29.17,
+      "mean_ms": 10.41
+    },
+    "licence, not eligible, flagged (registry look-ups)": {
+      "calls": 500,
+      "http": [
+        200
+      ],
+      "p50_ms": 13.53,
+      "p95_ms": 27.15,
+      "p99_ms": 28.68,
+      "mean_ms": 11.46
+    },
+    "benefit, household list + registry": {
+      "calls": 500,
+      "http": [
+        200
+      ],
+      "p50_ms": 12.19,
+      "p95_ms": 26.03,
+      "p99_ms": 27.91,
+      "mean_ms": 9.97
+    }
+  },
+  "eight_callers_at_once": {
+    "calls": 2000,
+    "errors": 0,
+    "per_second": 1644,
+    "p50_ms": 3.27,
+    "p95_ms": 12.19
+  }
+}

@@ -1,0 +1,409 @@
+{
+  "code": "MZ_VOCATIONAL_ASSESSOR_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_VOCATIONAL_ASSESSOR",
+    "text": {
+      "en": "Vocational assessor accreditation: who can apply",
+      "pt": "Acreditação de avaliador da educação profissional: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "VOCATIONAL_ASSESSOR"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R1",
+        "text": {
+          "en": "The applicant holds the qualifications they will assess, or a higher one, in the same occupational area.",
+          "pt": "O requerente possui as qualificações que irá avaliar, ou superior, na mesma área ocupacional."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R2",
+        "text": {
+          "en": "The applicant has recent occupational experience in the sector.",
+          "pt": "O requerente tem experiência ocupacional recente no sector."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R3",
+        "text": {
+          "en": "The applicant has completed assessor training (and verifier training for verifier roles).",
+          "pt": "O requerente concluiu a formação de avaliador (e de verificador, para funções de verificação)."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      },
+      "check": {
+        "field": "assessorTrainingCompleted",
+        "op": "equals",
+        "value": "YES"
+      },
+      "failReason": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R3_FAIL",
+        "text": {
+          "en": "Assessor training must be completed.",
+          "pt": "A formação de avaliador deve estar concluída."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R3_NEXT",
+        "text": {
+          "en": "Complete assessor training before applying.",
+          "pt": "Conclua a formação de avaliador antes de pedir."
+        }
+      }
+    },
+    {
+      "id": "R3V",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R3V",
+        "text": {
+          "en": "Verifier training is completed, for verifier roles.",
+          "pt": "A formação de verificador está concluída, para funções de verificador."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      },
+      "when": {
+        "any": [
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "internalverifier.agriculture"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "internalverifier.construction"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "internalverifier.hospitality"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "internalverifier.ict"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "internalverifier.industry"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "externalverifier.agriculture"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "externalverifier.construction"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "externalverifier.hospitality"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "externalverifier.ict"
+          },
+          {
+            "field": "assessorCategory.selected",
+            "op": "contains",
+            "value": "externalverifier.industry"
+          }
+        ]
+      },
+      "check": {
+        "field": "verifierTrainingCompleted",
+        "op": "equals",
+        "value": "YES"
+      },
+      "failReason": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R3V_FAIL",
+        "text": {
+          "en": "Verifier roles also need verifier training.",
+          "pt": "As funções de verificador também exigem formação de verificador."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R3V_NEXT",
+        "text": {
+          "en": "Complete verifier training, or apply for an assessor role only.",
+          "pt": "Conclua a formação de verificador, ou peça apenas a função de avaliador."
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_R4",
+        "text": {
+          "en": "Each role and occupational sector needs its own accreditation.",
+          "pt": "Cada função e sector ocupacional requer acreditação própria."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_ASSESSOR_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "assessorTrainingCompleted": {
+      "label": {
+        "key": "ELIG_Q_VOCATIONAL_ASSESSOR_assessorTrainingCompleted",
+        "text": {
+          "en": "Assessor training completed",
+          "pt": "Formação de avaliador concluída"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        },
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        }
+      ]
+    },
+    "assessorCategory.selected": {
+      "label": {
+        "key": "ELIG_Q_VOCATIONAL_ASSESSOR_assessorCategory.selected",
+        "text": {
+          "en": "Role and occupational sector",
+          "pt": "Função e sector ocupacional"
+        }
+      },
+      "type": "multiselect",
+      "options": [
+        {
+          "value": "assessor.agriculture",
+          "label": {
+            "text": {
+              "en": "Assessor - Agriculture and livestock",
+              "pt": "Avaliador - Agro-pecuária"
+            }
+          }
+        },
+        {
+          "value": "assessor.construction",
+          "label": {
+            "text": {
+              "en": "Assessor - Construction",
+              "pt": "Avaliador - Construção civil"
+            }
+          }
+        },
+        {
+          "value": "assessor.hospitality",
+          "label": {
+            "text": {
+              "en": "Assessor - Hospitality and tourism",
+              "pt": "Avaliador - Hotelaria e turismo"
+            }
+          }
+        },
+        {
+          "value": "assessor.ict",
+          "label": {
+            "text": {
+              "en": "Assessor - Information and communication technology",
+              "pt": "Avaliador - Tecnologias de informação e comunicação"
+            }
+          }
+        },
+        {
+          "value": "assessor.industry",
+          "label": {
+            "text": {
+              "en": "Assessor - Industry and engineering",
+              "pt": "Avaliador - Indústria e engenharia"
+            }
+          }
+        },
+        {
+          "value": "internalverifier.agriculture",
+          "label": {
+            "text": {
+              "en": "Internal verifier - Agriculture and livestock",
+              "pt": "Verificador interno - Agro-pecuária"
+            }
+          }
+        },
+        {
+          "value": "internalverifier.construction",
+          "label": {
+            "text": {
+              "en": "Internal verifier - Construction",
+              "pt": "Verificador interno - Construção civil"
+            }
+          }
+        },
+        {
+          "value": "internalverifier.hospitality",
+          "label": {
+            "text": {
+              "en": "Internal verifier - Hospitality and tourism",
+              "pt": "Verificador interno - Hotelaria e turismo"
+            }
+          }
+        },
+        {
+          "value": "internalverifier.ict",
+          "label": {
+            "text": {
+              "en": "Internal verifier - Information and communication technology",
+              "pt": "Verificador interno - Tecnologias de informação e comunicação"
+            }
+          }
+        },
+        {
+          "value": "internalverifier.industry",
+          "label": {
+            "text": {
+              "en": "Internal verifier - Industry and engineering",
+              "pt": "Verificador interno - Indústria e engenharia"
+            }
+          }
+        },
+        {
+          "value": "externalverifier.agriculture",
+          "label": {
+            "text": {
+              "en": "External verifier - Agriculture and livestock",
+              "pt": "Verificador externo - Agro-pecuária"
+            }
+          }
+        },
+        {
+          "value": "externalverifier.construction",
+          "label": {
+            "text": {
+              "en": "External verifier - Construction",
+              "pt": "Verificador externo - Construção civil"
+            }
+          }
+        },
+        {
+          "value": "externalverifier.hospitality",
+          "label": {
+            "text": {
+              "en": "External verifier - Hospitality and tourism",
+              "pt": "Verificador externo - Hotelaria e turismo"
+            }
+          }
+        },
+        {
+          "value": "externalverifier.ict",
+          "label": {
+            "text": {
+              "en": "External verifier - Information and communication technology",
+              "pt": "Verificador externo - Tecnologias de informação e comunicação"
+            }
+          }
+        },
+        {
+          "value": "externalverifier.industry",
+          "label": {
+            "text": {
+              "en": "External verifier - Industry and engineering",
+              "pt": "Verificador externo - Indústria e engenharia"
+            }
+          }
+        }
+      ]
+    },
+    "verifierTrainingCompleted": {
+      "label": {
+        "key": "ELIG_Q_VOCATIONAL_ASSESSOR_verifierTrainingCompleted",
+        "text": {
+          "en": "Verifier training completed (verifier roles)",
+          "pt": "Formação de verificador concluída (funções de verificação)"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        },
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

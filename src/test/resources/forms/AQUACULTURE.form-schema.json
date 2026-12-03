@@ -1,0 +1,175 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "aquacultureCategory",
+      "farmName",
+      "cultureSystem",
+      "speciesCultivated",
+      "productionAreaHa",
+      "annualCapacityTonnes",
+      "fryOrSeedSource",
+      "siteCity",
+      "siteDescription",
+      "siteTitleNo",
+      "waterSource",
+      "effluentManagement",
+      "escapePrevention",
+      "declaration"
+    ],
+    "properties": {
+      "aquacultureCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "freshwater",
+                "freshwater.fish",
+                "freshwater.other",
+                "marine",
+                "marine.fish",
+                "marine.shrimp",
+                "marine.molluscs",
+                "marine.seaweed"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "freshwater"
+                  },
+                  {
+                    "enum": [
+                      "freshwater.fish",
+                      "freshwater.other"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "marine"
+                  },
+                  {
+                    "enum": [
+                      "marine.fish",
+                      "marine.shrimp",
+                      "marine.molluscs",
+                      "marine.seaweed"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "farmName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "taxId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      },
+      "cultureSystem": {
+        "type": "string",
+        "enum": [
+          "EARTHEN_PONDS",
+          "CAGES",
+          "TANKS",
+          "RACEWAYS",
+          "LONGLINES_OR_RAFTS",
+          "OTHER"
+        ]
+      },
+      "speciesCultivated": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 300,
+        "pattern": "\\S"
+      },
+      "productionAreaHa": {
+        "type": "number",
+        "minimum": 0.001,
+        "maximum": 100000
+      },
+      "annualCapacityTonnes": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1000000
+      },
+      "fryOrSeedSource": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "siteCity": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "siteDescription": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 300,
+        "pattern": "\\S"
+      },
+      "siteTitleNo": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "waterSource": {
+        "type": "string",
+        "enum": [
+          "RIVER",
+          "LAKE_OR_RESERVOIR",
+          "SEA",
+          "BOREHOLE",
+          "OTHER"
+        ]
+      },
+      "waterUseLicenceNo": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50
+      },
+      "effluentManagement": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "escapePrevention": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  }
+}

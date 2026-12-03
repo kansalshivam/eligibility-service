@@ -1,0 +1,72 @@
+{
+  "code": "MZ_HEI_STATUTES_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_HEI_STATUTES",
+    "text": {
+      "en": "Higher education statutes approval: who can apply",
+      "pt": "Aprovação de estatutos de instituição de ensino superior: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "HEI_STATUTES"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HEI_STATUTES_R1",
+        "text": {
+          "en": "The institution has been legally created.",
+          "pt": "A instituição foi legalmente criada."
+        }
+      },
+      "source": {
+        "key": "ELIG_HEI_STATUTES_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HEI_STATUTES_R2",
+        "text": {
+          "en": "The statutes or amendment were adopted by the institution's competent body.",
+          "pt": "Os estatutos ou a alteração foram aprovados pelo órgão competente da instituição."
+        }
+      },
+      "source": {
+        "key": "ELIG_HEI_STATUTES_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HEI_STATUTES_R3",
+        "text": {
+          "en": "The statutes set out governance bodies, academic organisation and student rights.",
+          "pt": "Os estatutos definem os órgãos de governação, a organização académica e os direitos dos estudantes."
+        }
+      },
+      "source": {
+        "key": "ELIG_HEI_STATUTES_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    }
+  ]
+}

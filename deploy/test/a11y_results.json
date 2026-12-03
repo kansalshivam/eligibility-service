@@ -1,0 +1,56 @@
+{
+  "passed": 10,
+  "total": 10,
+  "checks": [
+    {
+      "check": "rule screen: every control has a name",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "check": "rule screen: every button has text",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "check": "rule screen: text contrast",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "rule screen: Tab reaches the main controls",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "rule screen: focus is visible",
+      "pass": true,
+      "detail": "{'auto 1px', 'solid 3px', 'none 3px'}"
+    },
+    {
+      "check": "rule screen at phone width: nothing runs off the side",
+      "pass": true,
+      "detail": "0 px too wide"
+    },
+    {
+      "check": "officer panel: every control has a name",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "check": "officer panel: every button has text",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "check": "officer panel: text contrast",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "officer panel at phone width: nothing runs off the side",
+      "pass": true,
+      "detail": "0 px too wide"
+    }
+  ]
+}

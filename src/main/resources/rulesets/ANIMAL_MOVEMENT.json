@@ -1,0 +1,585 @@
+{
+  "code": "MZ_ANIMAL_MOVEMENT_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_ANIMAL_MOVEMENT",
+    "text": {
+      "en": "Live animal movement licence: who can apply",
+      "pt": "Licença de circulação de animais vivos: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "ANIMAL_MOVEMENT"
+  },
+  "rules": [
+    {
+      "id": "R1_OWNER_OR_AUTHORITY",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_AM_R1",
+        "text": {
+          "en": "The holder owns the animals or holds written authority from the owner.",
+          "pt": "O titular é proprietário dos animais ou tem autorização escrita do proprietário."
+        }
+      },
+      "source": {
+        "key": "ELIG_AM_SRC",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R2_NOT_RESTRICTED_DECLARED",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_AM_R2",
+        "text": {
+          "en": "Animals do not come from an area under a veterinary movement restriction.",
+          "pt": "Os animais não provêm de uma zona sujeita a restrição de circulação veterinária."
+        }
+      },
+      "source": {
+        "key": "ELIG_AM_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      },
+      "check": {
+        "field": "fromRestrictedZone",
+        "op": "equals",
+        "value": "NO"
+      },
+      "failReason": {
+        "key": "ELIG_AM_R2_FAIL",
+        "text": {
+          "en": "You said the animals come from an area under a movement restriction. Animals from such an area cannot be moved under this licence.",
+          "pt": "Indicou que os animais provêm de uma zona com restrição de circulação. Animais dessa zona não podem circular com esta licença."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_AM_R2_NEXT",
+        "text": {
+          "en": "Contact the district veterinary office about the restriction.",
+          "pt": "Contacte os serviços veterinários do distrito sobre a restrição."
+        }
+      }
+    },
+    {
+      "id": "R2B_NOT_ON_RESTRICTED_LIST",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_AM_R2B",
+        "text": {
+          "en": "The origin district is not on the list of areas under a veterinary movement restriction on the movement date.",
+          "pt": "O distrito de origem não consta da lista de zonas com restrição de circulação veterinária na data da circulação."
+        }
+      },
+      "source": {
+        "key": "ELIG_AM_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      },
+      "record": {
+        "schema": "veterinary-movement-restriction",
+        "match": {
+          "district": "$.originDistrict"
+        },
+        "activeOn": "$.movementDate",
+        "require": "NOT_EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_AM_R2B_FAIL",
+        "text": {
+          "en": "The origin district is under a veterinary movement restriction on the movement date.",
+          "pt": "O distrito de origem tem uma restrição de circulação veterinária na data da circulação."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_AM_R2B_NEXT",
+        "text": {
+          "en": "Contact the district veterinary office, or choose a movement date after the restriction ends.",
+          "pt": "Contacte os serviços veterinários do distrito, ou escolha uma data depois do fim da restrição."
+        }
+      }
+    },
+    {
+      "id": "R3_SLAUGHTER_DESTINATION_TYPE",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_AM_R3",
+        "text": {
+          "en": "For slaughter, the destination is a registered slaughterhouse or slaughter house.",
+          "pt": "Para abate, o destino é um matadouro ou casa de matança registado."
+        }
+      },
+      "source": {
+        "key": "ELIG_AM_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      },
+      "when": {
+        "any": [
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.cattle"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.pigs"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.smallruminants"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.equines"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.poultry"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.wildlife"
+          }
+        ]
+      },
+      "check": {
+        "field": "destinationPremisesType",
+        "op": "in",
+        "value": [
+          "SLAUGHTERHOUSE",
+          "SMALL_SLAUGHTER_HOUSE"
+        ]
+      },
+      "failReason": {
+        "key": "ELIG_AM_R3_FAIL",
+        "text": {
+          "en": "Animals moved for slaughter must go to a slaughterhouse or slaughter house.",
+          "pt": "Animais para abate têm de ir para um matadouro ou casa de matança."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_AM_R3_NEXT",
+        "text": {
+          "en": "Change the destination to a slaughterhouse, or change the purpose of the movement.",
+          "pt": "Altere o destino para um matadouro, ou altere a finalidade da circulação."
+        }
+      }
+    },
+    {
+      "id": "R3B_SLAUGHTERHOUSE_REGISTERED",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_AM_R3B",
+        "text": {
+          "en": "The destination slaughterhouse is registered on the movement date.",
+          "pt": "O matadouro de destino está registado na data da circulação."
+        }
+      },
+      "source": {
+        "key": "ELIG_AM_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      },
+      "when": {
+        "any": [
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.cattle"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.pigs"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.smallruminants"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.equines"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.poultry"
+          },
+          {
+            "field": "movementCategory.selected",
+            "op": "contains",
+            "value": "slaughter.wildlife"
+          }
+        ]
+      },
+      "record": {
+        "schema": "slaughterhouse-registration",
+        "match": {
+          "registrationNo": "$.destinationEstablishmentRegNo"
+        },
+        "activeOn": "$.movementDate",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_AM_R3B_FAIL",
+        "text": {
+          "en": "The destination registration number was not found as a registered slaughterhouse on the movement date.",
+          "pt": "O número de registo do destino não foi encontrado como matadouro registado na data da circulação."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_AM_R3B_NEXT",
+        "text": {
+          "en": "Check the registration number, or choose a registered slaughterhouse.",
+          "pt": "Verifique o número de registo, ou escolha um matadouro registado."
+        }
+      }
+    },
+    {
+      "id": "R4_TRANSPORTER_REGISTERED",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_AM_R4",
+        "text": {
+          "en": "Commercial transporters hold a valid transporter registration.",
+          "pt": "Os transportadores comerciais possuem registo de transportador válido."
+        }
+      },
+      "source": {
+        "key": "ELIG_AM_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      },
+      "when": {
+        "field": "transporterType",
+        "op": "equals",
+        "value": "COMMERCIAL_TRANSPORTER"
+      },
+      "record": {
+        "schema": "transporter-registration",
+        "match": {
+          "registrationNo": "$.transporterRegNo"
+        },
+        "activeOn": "$.movementDate",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_AM_R4_FAIL",
+        "text": {
+          "en": "The transporter registration was not found as valid on the movement date.",
+          "pt": "O registo do transportador não foi encontrado como válido na data da circulação."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_AM_R4_NEXT",
+        "text": {
+          "en": "Check the registration number, or use a registered transporter.",
+          "pt": "Verifique o número de registo, ou use um transportador registado."
+        }
+      }
+    }
+  ],
+  "questions": {
+    "fromRestrictedZone": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_fromRestrictedZone",
+        "text": {
+          "en": "Are the animals from a restricted zone?",
+          "pt": "Os animais provêm de uma zona com restrição sanitária?"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        },
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        }
+      ]
+    },
+    "originDistrict": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_originDistrict",
+        "text": {
+          "en": "Origin district",
+          "pt": "Distrito de origem"
+        }
+      },
+      "type": "string"
+    },
+    "movementDate": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_movementDate",
+        "text": {
+          "en": "Planned departure date",
+          "pt": "Data prevista de saída"
+        }
+      },
+      "type": "date"
+    },
+    "movementCategory.selected": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_movementCategory.selected",
+        "text": {
+          "en": "Purpose and species group",
+          "pt": "Finalidade e grupo de espécies"
+        }
+      },
+      "type": "multiselect",
+      "options": [
+        {
+          "value": "breeding.cattle",
+          "label": {
+            "text": {
+              "en": "Breeding - Cattle",
+              "pt": "Criação - Bovinos"
+            }
+          }
+        },
+        {
+          "value": "breeding.pigs",
+          "label": {
+            "text": {
+              "en": "Breeding - Pigs",
+              "pt": "Criação - Suínos"
+            }
+          }
+        },
+        {
+          "value": "breeding.smallruminants",
+          "label": {
+            "text": {
+              "en": "Breeding - Small ruminants",
+              "pt": "Criação - Pequenos ruminantes"
+            }
+          }
+        },
+        {
+          "value": "breeding.equines",
+          "label": {
+            "text": {
+              "en": "Breeding - Horses and donkeys",
+              "pt": "Criação - Equídeos e asininos"
+            }
+          }
+        },
+        {
+          "value": "breeding.poultry",
+          "label": {
+            "text": {
+              "en": "Breeding - Poultry",
+              "pt": "Criação - Aves de capoeira"
+            }
+          }
+        },
+        {
+          "value": "breeding.wildlife",
+          "label": {
+            "text": {
+              "en": "Breeding - Wildlife",
+              "pt": "Criação - Espécies bravias"
+            }
+          }
+        },
+        {
+          "value": "slaughter.cattle",
+          "label": {
+            "text": {
+              "en": "Slaughter - Cattle",
+              "pt": "Abate - Bovinos"
+            }
+          }
+        },
+        {
+          "value": "slaughter.pigs",
+          "label": {
+            "text": {
+              "en": "Slaughter - Pigs",
+              "pt": "Abate - Suínos"
+            }
+          }
+        },
+        {
+          "value": "slaughter.smallruminants",
+          "label": {
+            "text": {
+              "en": "Slaughter - Small ruminants",
+              "pt": "Abate - Pequenos ruminantes"
+            }
+          }
+        },
+        {
+          "value": "slaughter.equines",
+          "label": {
+            "text": {
+              "en": "Slaughter - Horses and donkeys",
+              "pt": "Abate - Equídeos e asininos"
+            }
+          }
+        },
+        {
+          "value": "slaughter.poultry",
+          "label": {
+            "text": {
+              "en": "Slaughter - Poultry",
+              "pt": "Abate - Aves de capoeira"
+            }
+          }
+        },
+        {
+          "value": "slaughter.wildlife",
+          "label": {
+            "text": {
+              "en": "Slaughter - Wildlife",
+              "pt": "Abate - Espécies bravias"
+            }
+          }
+        }
+      ]
+    },
+    "destinationPremisesType": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_destinationPremisesType",
+        "text": {
+          "en": "Destination premises type",
+          "pt": "Tipo de local de destino"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "LIVESTOCK_HOLDING",
+          "label": {
+            "text": {
+              "en": "Livestock holding",
+              "pt": "Exploração pecuária"
+            }
+          }
+        },
+        {
+          "value": "FAIR_MARKET",
+          "label": {
+            "text": {
+              "en": "Fair or market",
+              "pt": "Feira ou mercado"
+            }
+          }
+        },
+        {
+          "value": "SLAUGHTERHOUSE",
+          "label": {
+            "text": {
+              "en": "Slaughterhouse",
+              "pt": "Matadouro"
+            }
+          }
+        },
+        {
+          "value": "SMALL_SLAUGHTER_HOUSE",
+          "label": {
+            "text": {
+              "en": "Slaughter house (small scale)",
+              "pt": "Casa de matança"
+            }
+          }
+        },
+        {
+          "value": "OTHER",
+          "label": {
+            "text": {
+              "en": "Other",
+              "pt": "Outro"
+            }
+          }
+        }
+      ]
+    },
+    "destinationEstablishmentRegNo": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_destinationEstablishmentRegNo",
+        "text": {
+          "en": "Destination establishment registration No. (slaughter)",
+          "pt": "N.º de registo do estabelecimento de destino (abate)"
+        }
+      },
+      "type": "string"
+    },
+    "transporterType": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_transporterType",
+        "text": {
+          "en": "Transporter type",
+          "pt": "Tipo de transportador"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "OWN_TRANSPORT",
+          "label": {
+            "text": {
+              "en": "Own transport",
+              "pt": "Próprio"
+            }
+          }
+        },
+        {
+          "value": "COMMERCIAL_TRANSPORTER",
+          "label": {
+            "text": {
+              "en": "Commercial transporter",
+              "pt": "Transportador comercial"
+            }
+          }
+        }
+      ]
+    },
+    "transporterRegNo": {
+      "label": {
+        "key": "ELIG_Q_ANIMAL_MOVEMENT_transporterRegNo",
+        "text": {
+          "en": "Transporter registration No.",
+          "pt": "N.º de registo do transportador"
+        }
+      },
+      "type": "string"
+    }
+  }
+}

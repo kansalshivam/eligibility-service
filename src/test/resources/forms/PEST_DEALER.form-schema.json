@@ -1,0 +1,196 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "title": "Pesticide dealer licence / Licença de comerciante de pesticidas",
+    "required": [
+      "activityCategory",
+      "businessName",
+      "taxId",
+      "pesticideTypes",
+      "handlesHazardClassIaIb",
+      "premisesCity",
+      "premisesAddress",
+      "premisesType",
+      "storageAreaM2",
+      "lockedStore",
+      "storedApartFromFood",
+      "spillKitAndPpe",
+      "fireExtinguishers",
+      "responsibleName",
+      "responsibleQualification",
+      "handlingTrainingCompleted",
+      "responsibleMobile",
+      "declaration"
+    ],
+    "properties": {
+      "activityCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "trade",
+                "services",
+                "trade.wholesale",
+                "trade.retail",
+                "services.storage",
+                "services.repackaging",
+                "services.application"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "trade"
+                  },
+                  {
+                    "enum": [
+                      "trade.wholesale",
+                      "trade.retail"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "services"
+                  },
+                  {
+                    "enum": [
+                      "services.storage",
+                      "services.repackaging",
+                      "services.application"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "businessName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "taxId": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "pesticideTypes": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "enum": [
+            "INSECTICIDES",
+            "HERBICIDES",
+            "FUNGICIDES",
+            "ACARICIDES",
+            "RODENTICIDES",
+            "NEMATICIDES"
+          ]
+        }
+      },
+      "handlesHazardClassIaIb": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "premisesCity": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "premisesAddress": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "premisesType": {
+        "type": "string",
+        "enum": [
+          "SHOP",
+          "WAREHOUSE",
+          "REPACKAGING_UNIT",
+          "OFFICE_AND_STORE"
+        ]
+      },
+      "storageAreaM2": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "lockedStore": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "storedApartFromFood": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "spillKitAndPpe": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "fireExtinguishers": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "responsibleName": {
+        "type": "string",
+        "pattern": "^[A-Za-zÀ-ÿ'-][A-Za-zÀ-ÿ .'-]{2,}$"
+      },
+      "responsibleQualification": {
+        "type": "string",
+        "enum": [
+          "AGRONOMIST",
+          "AGRICULTURAL_TECHNICIAN",
+          "CHEMIST",
+          "OTHER"
+        ]
+      },
+      "handlingTrainingCompleted": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "responsibleMobile": {
+        "type": "string",
+        "pattern": "^(\\+258)?8[2-7][0-9]{7}$"
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  }
+}

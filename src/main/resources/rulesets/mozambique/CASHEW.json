@@ -1,0 +1,239 @@
+{
+  "code": "MZ_CASHEW_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_CASHEW",
+    "text": {
+      "en": "Cashew operator licence: who can apply",
+      "pt": "Licença de operador de caju: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "CASHEW"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_CASHEW_R1",
+        "text": {
+          "en": "The operator has a dry, raised warehouse for cashew.",
+          "pt": "O operador dispõe de armazém seco e elevado para o caju."
+        }
+      },
+      "source": {
+        "key": "ELIG_CASHEW_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      },
+      "check": {
+        "field": "raisedDryStorage",
+        "op": "equals",
+        "value": "YES"
+      },
+      "failReason": {
+        "key": "ELIG_CASHEW_R1_FAIL",
+        "text": {
+          "en": "A dry, raised warehouse for cashew is required.",
+          "pt": "É necessário um armazém seco e elevado para o caju."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_CASHEW_R1_NEXT",
+        "text": {
+          "en": "Arrange a dry, raised warehouse before applying.",
+          "pt": "Prepare um armazém seco e elevado antes de pedir."
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_CASHEW_R2",
+        "text": {
+          "en": "Scales used for buying are calibrated.",
+          "pt": "As balanças usadas nas compras estão aferidas."
+        }
+      },
+      "source": {
+        "key": "ELIG_CASHEW_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      },
+      "check": {
+        "field": "calibratedScales",
+        "op": "equals",
+        "value": "YES"
+      },
+      "failReason": {
+        "key": "ELIG_CASHEW_R2_FAIL",
+        "text": {
+          "en": "Scales used for buying must be calibrated.",
+          "pt": "As balanças usadas na compra devem estar calibradas."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_CASHEW_R2_NEXT",
+        "text": {
+          "en": "Have the scales calibrated before applying.",
+          "pt": "Calibre as balanças antes de pedir."
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_CASHEW_R3",
+        "text": {
+          "en": "The operator keeps records of quantities bought, processed and sold.",
+          "pt": "O operador mantém registos das quantidades compradas, processadas e vendidas."
+        }
+      },
+      "source": {
+        "key": "ELIG_CASHEW_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      },
+      "check": {
+        "field": "traceabilityRecordsKept",
+        "op": "equals",
+        "value": "YES"
+      },
+      "failReason": {
+        "key": "ELIG_CASHEW_R3_FAIL",
+        "text": {
+          "en": "Records of quantities bought, processed and sold must be kept.",
+          "pt": "Devem ser mantidos registos das quantidades compradas, processadas e vendidas."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_CASHEW_R3_NEXT",
+        "text": {
+          "en": "Start keeping these records before applying.",
+          "pt": "Comece a manter estes registos antes de pedir."
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_CASHEW_R4",
+        "text": {
+          "en": "Each activity needs its own licence for each campaign.",
+          "pt": "Cada actividade requer licença própria em cada campanha."
+        }
+      },
+      "source": {
+        "key": "ELIG_CASHEW_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "raisedDryStorage": {
+      "label": {
+        "key": "ELIG_Q_CASHEW_raisedDryStorage",
+        "text": {
+          "en": "Raised, dry storage",
+          "pt": "Armazenamento seco e elevado"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        },
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        }
+      ]
+    },
+    "calibratedScales": {
+      "label": {
+        "key": "ELIG_Q_CASHEW_calibratedScales",
+        "text": {
+          "en": "Calibrated scales",
+          "pt": "Balanças aferidas"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        },
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        }
+      ]
+    },
+    "traceabilityRecordsKept": {
+      "label": {
+        "key": "ELIG_Q_CASHEW_traceabilityRecordsKept",
+        "text": {
+          "en": "Traceability records kept",
+          "pt": "Registos de rastreabilidade mantidos"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        },
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

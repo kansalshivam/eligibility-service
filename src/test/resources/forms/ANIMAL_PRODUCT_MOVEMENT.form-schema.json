@@ -1,0 +1,224 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "title": "Animal product movement licence",
+    "required": [
+      "productCategory",
+      "originCity",
+      "originEstablishmentName",
+      "originEstablishmentLicenceNo",
+      "destinationCity",
+      "destinationPremisesName",
+      "destinationPremisesType",
+      "movementDate",
+      "arrivalDate",
+      "vehicleRegistration",
+      "refrigeratedVehicle",
+      "lots",
+      "totalQuantityKg",
+      "declaration"
+    ],
+    "properties": {
+      "productCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "meat",
+                "dairy",
+                "eggs",
+                "hides",
+                "meat.beef",
+                "meat.pork",
+                "meat.goatmutton",
+                "meat.poultry",
+                "dairy.rawmilk",
+                "dairy.products",
+                "eggs.table",
+                "eggs.hatching",
+                "hides.salted",
+                "hides.dried"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "meat"
+                  },
+                  {
+                    "enum": [
+                      "meat.beef",
+                      "meat.pork",
+                      "meat.goatmutton",
+                      "meat.poultry"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "dairy"
+                  },
+                  {
+                    "enum": [
+                      "dairy.rawmilk",
+                      "dairy.products"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "eggs"
+                  },
+                  {
+                    "enum": [
+                      "eggs.table",
+                      "eggs.hatching"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "hides"
+                  },
+                  {
+                    "enum": [
+                      "hides.salted",
+                      "hides.dried"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "originCity": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "originEstablishmentName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "originEstablishmentLicenceNo": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "destinationCity": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "destinationPremisesName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "destinationPremisesType": {
+        "type": "string",
+        "enum": [
+          "SHOP_OR_MARKET",
+          "PROCESSING_ESTABLISHMENT",
+          "COLD_STORE",
+          "RESTAURANT_OR_CATERER",
+          "TANNERY",
+          "HATCHERY",
+          "OTHER"
+        ]
+      },
+      "movementDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "arrivalDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "vehicleRegistration": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]{1,12}$"
+      },
+      "refrigeratedVehicle": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "lots": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "lotNumber",
+            "description",
+            "quantityKg",
+            "packaging"
+          ],
+          "properties": {
+            "lotNumber": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30,
+              "pattern": "\\S"
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "quantityKg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "packaging": {
+              "type": "string",
+              "enum": [
+                "CARCASS",
+                "BOXES",
+                "CRATES",
+                "BULK_TANK",
+                "BALES",
+                "OTHER"
+              ]
+            }
+          }
+        }
+      },
+      "totalQuantityKg": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  }
+}

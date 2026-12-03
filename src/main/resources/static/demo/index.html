@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eligibility block: the journey in a stand-in host</title>
+<link rel="stylesheet" href="../ui/block.css">
+<style>
+  .host { background: #24324a; color: #fff; padding: 10px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .host h1 { font-size: 16px; margin: 0; flex: 1; }
+  .host .note { color: #c9d3e3; }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; }
+  .steps button { background: transparent; color: #fff; border-color: #6f84a8; }
+  .steps button[aria-selected="true"] { background: #fff; color: #24324a; }
+  .hostcard { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .hostcard h2 { font-size: 15px; }
+  .slot { border: 2px dashed #9aa9c2; border-radius: 10px; padding: 8px; background: #f9fafc; }
+  .slot > .slotname { font-size: 12px; color: #5b6475; margin: 0 0 6px 4px; }
+  iframe.panel { width: 100%; border: 0; min-height: 120px; display: block; }
+  .overlay { position: fixed; inset: 0; background: rgba(20, 28, 44, .55); display: flex; align-items: stretch; justify-content: center; padding: 24px; z-index: 10; }
+  .overlay .sheet { background: #fff; border-radius: 10px; width: min(1220px, 100%); display: flex; flex-direction: column; overflow: hidden; }
+  .overlay .sheet .top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .overlay .sheet .top strong { flex: 1; }
+  .overlay iframe { flex: 1; border: 0; width: 100%; }
+  pre.cfg { font: 12.5px/1.4 ui-monospace, Consolas, monospace; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 10px; white-space: pre-wrap; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  .apps button { margin: 0 6px 6px 0; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 9px; }
+  .pill.flag { background: var(--checkbg); color: var(--check); }
+  .pill.ok { background: var(--okbg); color: var(--ok); }
+  .pill.stop { background: var(--nobg); color: var(--no); }
+  .presets button { background: #fff; color: var(--ink); border-color: var(--line); font-size: 13px; padding: 5px 10px; }
+</style>
+</head>
+<body>
+<!--
+  A STAND-IN HOST, not Studio. It plays the part of a host product so the eligibility block can be shown end to end:
+  the designer opens the block's rule screen, the "runtime" calls the block's plug-in endpoint the way a workflow step
+  would, and the officer's page shows the block's result screen in a panel. Everything the host does here is what a
+  real host would do with its own screens; only the frames and the plug-in call belong to the block.
+-->
+<div class="host">
+  <h1>Stand-in host product <span class="note">· shows how a product would use the eligibility block · local test data only</span></h1>
+  <div class="steps" role="tablist">
+    <button type="button" role="tab" id="tab1" aria-selected="true">1 · Designer sets it up</button>
+    <button type="button" role="tab" id="tab2" aria-selected="false">2 · Applicant submits</button>
+    <button type="button" role="tab" id="tab3" aria-selected="false">3 · Officer reviews</button>
+  </div>
+  <select id="lang" aria-label="Language" style="width:auto"><option value="en">English</option><option value="pt">Português</option></select>
+</div>
+
+<div class="wrap">
+  <!-- Step 1: the designer's service set-up (host screen) with the block's rule screen opened from it -->
+  <section id="step1">
+    <div class="cols">
+      <div class="hostcard">
+        <h2>Service set-up</h2>
+        <label for="svc">Service</label><select id="svc"></select>
+        <h3>Workflow steps</h3>
+        <p class="note">Apply → <b id="stepName">Submit</b> → Verify → Approve</p>
+        <div class="slot">
+          <p class="slotname">Added step: Eligibility (building block)</p>
+          <label for="atAction">Runs at the action</label>
+          <select id="atAction"><option value="ACTION_1">Submit (ACTION_1)</option><option value="ACTION_2">Verify (ACTION_2, a later step)</option></select>
+          <p class="note">Like Studio, the host gives each action a generated code; the label is only what people see.</p>
+          <label>If a condition is not met</label>
+          <label class="todo"><input type="radio" name="mode" value="FLAG" checked> <span>Flag it for the officer (nothing is refused)</span></label>
+          <label class="todo"><input type="radio" name="mode" value="BLOCK"> <span>Stop the action</span></label>
+          <label>Rules</label>
+          <p><b id="ruleRef">-</b></p>
+          <div class="row"><button type="button" id="openRules">Set up rules</button></div>
+          <p class="note">The rule screen belongs to the block. The host only opens it and keeps the rule set's code and version.</p>
+        </div>
+      </div>
+      <div class="hostcard">
+        <h2>What the host keeps in the service set-up</h2>
+        <p class="note">One event on the chosen action, the same shape a payment step already uses. The host stores no rules, only this reference.</p>
+        <pre class="cfg" id="cfg"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 2: the applicant's form (host screen) and the call the workflow step makes -->
+  <section id="step2" hidden>
+    <div class="cols">
+      <div class="hostcard">
+        <h2>Application form</h2>
+        <div id="presetsWrap"><label>Ready examples</label><div class="row presets" id="presets"></div></div>
+        <div id="form"></div>
+        <label class="todo"><input type="checkbox" id="blockDown"> <span>Test: the eligibility block is not reachable</span></label>
+        <div class="row"><button type="button" id="submitApp">Submit application</button></div>
+      </div>
+      <div class="hostcard" aria-live="polite">
+        <h2>What happened</h2>
+        <div id="submitOut" class="note">Fill the form and submit. The host then calls the block at the chosen action.</div>
+        <h3>The call the host made</h3>
+        <pre class="cfg" id="callOut">-</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3: the officer's application page (host screen) with the block's result screen in a panel -->
+  <section id="step3" hidden>
+    <div class="hostcard">
+      <h2>Applications</h2>
+      <div class="apps" id="apps"><p class="note">No applications yet. Submit one in step 2.</p></div>
+    </div>
+    <div class="cols" id="appView" hidden>
+      <div class="hostcard">
+        <h2 id="appTitle">Application</h2>
+        <dl class="kv" id="appFields"></dl>
+        <h3>Comments for the next action</h3>
+        <textarea id="comments" rows="6" aria-label="Comments"></textarea>
+        <div class="row"><button type="button" class="ghost" disabled>Forward</button><button type="button" class="ghost" disabled>Send back</button></div>
+      </div>
+      <div class="slot">
+        <p class="slotname">Panel from the eligibility block</p>
+        <iframe class="panel" id="resultFrame" title="Eligibility result"></iframe>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet">
+    <div class="top"><strong>Eligibility rules · opened from the service set-up</strong><button type="button" class="ghost small" id="closeRules">Close</button></div>
+    <iframe id="rulesFrame" title="Eligibility rules"></iframe>
+  </div>
+</div>
+
+<script src="../ui/block.js"></script>
+<script>
+// The demo host borrows the block's form helper only to draw a sample form quickly; a real host uses its own form.
+const BASE = location.pathname.replace(/\/demo\/.*$/, '');
+const TENANT = 'SKMZ1';
+const $ = id => document.getElementById(id);
+const esc = Block.esc;
+const PRESETS = {
+  ANIMAL_MOVEMENT: [
+    { en: 'Breeding, own transport', a: { movementCategory: { selected: ['breeding.cattle'] }, originDistrict: 'TEST_DISTRICT_OK', fromRestrictedZone: 'NO', movementDate: '2026-12-05', transporterType: 'OWN_TRANSPORT', destinationPremisesType: 'LIVESTOCK_HOLDING' } },
+    { en: 'District under restriction', a: { movementCategory: { selected: ['breeding.cattle'] }, originDistrict: 'TEST_DISTRICT_RESTRICTED', fromRestrictedZone: 'NO', movementDate: '2026-12-05', transporterType: 'OWN_TRANSPORT', destinationPremisesType: 'LIVESTOCK_HOLDING' } } ],
+  EXAMPLE_PSSB_IDOSOS: [
+    { en: 'Aged 76, spouse cannot work, verified', a: { applicantDateOfBirth: '1950-03-10', householdRegistryId: 'MZ-HH-0001', householdMembers: [{ ableToWork: false }] } },
+    { en: 'A grandson can work', a: { applicantDateOfBirth: '1950-03-10', householdRegistryId: 'MZ-HH-0001', householdMembers: [{ ableToWork: false }, { ableToWork: true }] } } ],
+  CASHEW: [
+    { en: 'All conditions met', a: { raisedDryStorage: 'YES', calibratedScales: 'YES', traceabilityRecordsKept: 'YES' } },
+    { en: 'Scales not calibrated', a: { raisedDryStorage: 'YES', calibratedScales: 'NO', traceabilityRecordsKept: 'YES' } } ],
+  HE_PROGRAMME: [
+    { en: 'Institution licence valid', a: { institutionLicenceNo: 'MZ-HEI-0001' } },
+    { en: 'Institution licence suspended', a: { institutionLicenceNo: 'MZ-HEI-0002' } } ]
+};
+const ORDER = ['EXAMPLE_PSSB_IDOSOS', 'ANIMAL_MOVEMENT', 'CASHEW', 'HE_PROGRAMME'];
+let sets = [], ruleSet = null, setup = null, apps = [], seq = 0, openApp = null;
+
+const lang = () => $('lang').value;
+Block.state.lang = 'en';
+
+function tab(n) {
+  [1, 2, 3].forEach(i => { $('step' + i).hidden = i !== n; $('tab' + i).setAttribute('aria-selected', String(i === n)); });
+  if (n === 2) drawForm();
+}
+
+// ---------- step 1: set-up ----------
+async function pickService() {
+  const svc = $('svc').value;
+  const r = await fetch(BASE + '/v1/rulesets?serviceCode=' + encodeURIComponent(svc), { headers: { 'X-Tenant-ID': TENANT } });
+  ruleSet = (await r.json())[0] || null;
+  setup = { serviceCode: svc, ruleSetCode: ruleSet?.code || null, ruleSetVersion: ruleSet?.version || null };
+  drawSetup();
+}
+function mode() { return document.querySelector('input[name=mode]:checked').value; }
+function eventConfig() {
+  return { id: 'evt_ELIGIBILITY_' + $('atAction').value, trigger: { type: 'ON_ACTION', action: $('atAction').value },
+    post: [{ order: 0, operation: 'ELIGIBILITY', version: '1.0', required: mode() === 'BLOCK',
+      config: { ruleSetCode: setup.ruleSetCode, ruleSetVersion: setup.ruleSetVersion, onNotEligible: mode(), locale: lang() } }] };
+}
+function drawSetup() {
+  $('ruleRef').textContent = setup.ruleSetCode ? setup.ruleSetCode + ' · version ' + setup.ruleSetVersion : 'none yet';
+  $('stepName').textContent = $('atAction').value === 'ACTION_1' ? 'Submit (eligibility runs here)' : 'Submit';
+  $('cfg').textContent = JSON.stringify(eventConfig(), null, 2);
+}
+
+// The service form's field codes, as a host knows them from its own form (list items as list.itemField).
+function formFields() {
+  if (!ruleSet) return [];
+  const out = new Set(Block.fieldsOf(ruleSet));
+  Object.entries(ruleSet.questions || {}).forEach(([k, q]) => { out.add(k); if (q.type === 'list') (q.options || []).forEach(o => out.add(k + '.' + o.value)); });
+  return [...out];
+}
+
+// ---------- the block's screens in frames ----------
+const frames = {};
+function context(kind) {
+  const base = { tenantId: TENANT, locale: lang(), serviceCode: setup.serviceCode, ruleSetCode: setup.ruleSetCode, ruleSetVersion: setup.ruleSetVersion };
+  if (kind === 'rules') return Object.assign(base, { formFields: formFields() });
+  if (kind === 'result' && openApp) return Object.assign(base, { ruleSetCode: openApp.ruleSetCode, ruleSetVersion: openApp.ruleSetVersion,
+    result: openApp.pluginData, application: { serviceDetails: openApp.serviceDetails } });
+  return base;
+}
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin) return;
+  const kind = Object.keys(frames).find(k => frames[k] && frames[k].contentWindow === e.source);
+  if (!kind) return;
+  const m = e.data || {};
+  if (m.type === 'ELIGIBILITY_READY') frames[kind].contentWindow.postMessage({ type: 'ELIGIBILITY_CONTEXT', data: context(kind) }, location.origin);
+  if (m.type === 'ELIGIBILITY_HEIGHT' && kind === 'result') frames[kind].style.height = Math.max(120, m.data.height + 4) + 'px';
+  if (m.type === 'ELIGIBILITY_RULES_PUBLISHED') { setup.ruleSetCode = m.data.ruleSetCode; setup.ruleSetVersion = m.data.version; pickRuleSetAgain(); }
+  if (m.type === 'ELIGIBILITY_OFFICER_NOTE') { const c = $('comments'); c.value = (c.value ? c.value + '\n\n' : '') + m.data.text; }
+});
+async function pickRuleSetAgain() {
+  const r = await fetch(BASE + '/v1/rulesets/' + encodeURIComponent(setup.ruleSetCode) + '?version=' + setup.ruleSetVersion, { headers: { 'X-Tenant-ID': TENANT } });
+  if (r.ok) ruleSet = await r.json();
+  drawSetup();
+}
+$('openRules').onclick = () => { frames.rules = $('rulesFrame'); $('rulesFrame').src = BASE + '/ui/rules.html'; $('overlay').hidden = false; };
+$('closeRules').onclick = () => { $('overlay').hidden = true; $('rulesFrame').src = 'about:blank'; frames.rules = null; };
+
+// ---------- step 2: the applicant ----------
+function drawForm() {
+  if (!ruleSet) { $('form').innerHTML = '<p class="note">Set up rules for this service first.</p>'; return; }
+  Block.state.lang = lang();
+  Block.buildForm($('form'), ruleSet, 'app_');
+  const ps = PRESETS[setup.serviceCode] || [];
+  $('presetsWrap').hidden = !ps.length;
+  $('presets').innerHTML = '';
+  ps.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.en; b.onclick = () => Block.fillForm(ruleSet, 'app_', p.a); $('presets').appendChild(b); });
+}
+$('submitApp').onclick = async () => {
+  if (!ruleSet) return;
+  const number = 'DEMO-' + String(++seq).padStart(3, '0');
+  const serviceDetails = Block.readForm(ruleSet, 'app_');
+  const ev = eventConfig();
+  // What a workflow step does: call the block named in the event, with the application (no applicant details).
+  const body = { context: { tenantId: TENANT, serviceCode: setup.serviceCode, applicationNumber: number, currentState: 'DRAFT',
+      action: ev.trigger.action, triggeredBy: 'ON_ACTION' }, config: ev.post[0].config, application: { serviceDetails } };
+  $('callOut').textContent = 'POST ' + BASE + '/v1/studio/_plugin\n' + JSON.stringify(body, null, 2);
+  if ($('blockDown').checked) {
+    // What a host does with an optional step that fails: it logs it and goes on, and keeps no result.
+    apps.push({ number, serviceCode: setup.serviceCode, serviceDetails, pluginData: null, ruleSetCode: setup.ruleSetCode, ruleSetVersion: setup.ruleSetVersion });
+    $('submitOut').innerHTML = '<p>Submitted as <b>' + number + '</b>. <span class="pill">Not checked</span></p><p class="note">The block did not answer, so the optional step was skipped and no result was kept. The officer sees "not checked", never "not eligible".</p>';
+    drawApps();
+    return;
+  }
+  try {
+    const r = await fetch(BASE + '/v1/studio/_plugin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (r.status !== 200 || j.status === 'FAILURE') {
+      $('submitOut').innerHTML = '<p><span class="pill stop">Stopped</span> The action did not go through (HTTP ' + r.status + ').</p><p>' + esc(j.message || '') + '</p>';
+      return;
+    }
+    apps.push({ number, serviceCode: setup.serviceCode, serviceDetails, pluginData: j.data, ruleSetCode: setup.ruleSetCode, ruleSetVersion: setup.ruleSetVersion });
+    const pill = j.data.flaggedForOfficer ? '<span class="pill flag">Flagged for the officer</span>' : '<span class="pill ok">No flag</span>';
+    $('submitOut').innerHTML = '<p>Submitted as <b>' + number + '</b>. ' + pill + '</p><p class="note">The host keeps the block\'s answer (outcome, reasons, rule version) with the application. Open it in step 3.</p>';
+    drawApps();
+  } catch (e) { $('submitOut').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+};
+
+// ---------- step 3: the officer ----------
+function drawApps() {
+  $('apps').innerHTML = apps.length ? apps.map((a, i) => '<button type="button" class="ghost" data-app="' + i + '">' + esc(a.number)
+    + (!a.pluginData ? ' (not checked)' : a.pluginData.flaggedForOfficer ? ' ⚑' : '') + '</button>').join('') : '<p class="note">No applications yet. Submit one in step 2.</p>';
+  $('apps').querySelectorAll('[data-app]').forEach(b => { b.onclick = () => showApp(apps[+b.dataset.app]); });
+}
+function showApp(a) {
+  openApp = a; $('appView').hidden = false; $('comments').value = '';
+  $('appTitle').textContent = 'Application ' + a.number + ' · ' + a.serviceCode;
+  const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => v && typeof v === 'object' && !Array.isArray(v) ? flat(v, p + k + '.') : [[p + k, Array.isArray(v) ? JSON.stringify(v) : v]]);
+  $('appFields').innerHTML = flat(a.serviceDetails).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('');
+  frames.result = $('resultFrame');
+  $('resultFrame').src = BASE + '/ui/result.html?v=' + Date.now();
+}
+
+async function init() {
+  const r = await fetch(BASE + '/v1/rulesets', { headers: { 'X-Tenant-ID': TENANT } });
+  sets = (await r.json()).filter(s => ORDER.includes(s.appliesTo?.serviceCode))
+    .sort((a, b) => ORDER.indexOf(a.appliesTo.serviceCode) - ORDER.indexOf(b.appliesTo.serviceCode));
+  $('svc').innerHTML = sets.map(s => '<option value="' + esc(s.appliesTo.serviceCode) + '">' + esc((Block.text(s.name) || s.code).replace(/:[^:]*$/, '')) + '</option>').join('');
+  $('svc').onchange = pickService;
+  $('atAction').onchange = drawSetup;
+  document.querySelectorAll('input[name=mode]').forEach(x => { x.onchange = drawSetup; });
+  $('lang').onchange = () => { Block.state.lang = lang(); drawSetup(); };
+  $('tab1').onclick = () => tab(1); $('tab2').onclick = () => tab(2); $('tab3').onclick = () => tab(3);
+  await pickService();
+}
+init();
+</script>
+</body>
+</html>

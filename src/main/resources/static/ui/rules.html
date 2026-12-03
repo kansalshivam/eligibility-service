@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eligibility rules</title>
+<link rel="stylesheet" href="block.css">
+</head>
+<body>
+<header class="bar">
+  <h1><span id="hTitle">Eligibility rules</span><span class="sub" id="hSub"></span></h1>
+  <select id="pick" aria-label="Rule set" style="width:auto" hidden></select>
+  <select id="lang" aria-label="Language" style="width:auto"><option value="en">English</option><option value="pt">Português</option></select>
+</header>
+<div class="wrap cols">
+  <div>
+    <section class="card">
+      <h2 id="hRules">Rules</h2>
+      <p class="note" id="rulesNote"></p>
+      <div id="rules"></div>
+      <div class="row"><button type="button" id="newRule">+ Add a rule</button></div>
+    </section>
+    <section class="card">
+      <h2 id="hTry">Try the rules</h2>
+      <p class="note" id="tryNote"></p>
+      <div id="tryForm"></div>
+      <div class="row"><button type="button" class="ghost" id="tryBtn">Try</button></div>
+      <div id="tryOut"></div>
+    </section>
+    <details class="card">
+      <summary id="hJson">The rules as JSON (advanced)</summary>
+      <textarea class="json" id="json" spellcheck="false" aria-label="Rules as JSON"></textarea>
+      <div class="row"><button type="button" class="ghost small" id="applyJson">Use this JSON</button><span class="err" id="jsonErr"></span></div>
+    </details>
+  </div>
+  <div>
+    <section class="card" id="editor" hidden>
+      <h2 id="hEdit">Rule</h2>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="note" id="lKind">What kind of rule</legend>
+        <label class="todo"><input type="radio" name="kind" value="ANSWER" checked> <span id="kA">From the form</span></label>
+        <label class="todo"><input type="radio" name="kind" value="RECORD"> <span id="kR">Asks a register</span></label>
+        <label class="todo"><input type="radio" name="kind" value="PERSON"> <span id="kP">Officer checks</span></label>
+      </fieldset>
+      <label for="eLabel" id="lLabel">What the rule says</label><input id="eLabel">
+      <div id="eAnswer">
+        <div class="grid2">
+          <div><label for="eField" id="lField">Form field</label><input id="eField" list="fieldList"><datalist id="fieldList"></datalist></div>
+          <div><label for="eFn" id="lFn">Work out first</label><select id="eFn"></select></div>
+          <div><label for="eOp" id="lOp">Condition</label><select id="eOp"></select></div>
+          <div><label for="eValue" id="lValue">Value</label><input id="eValue"></div>
+        </div>
+        <p class="note" id="eHint"></p>
+      </div>
+      <div id="eRecord" hidden>
+        <div class="grid2">
+          <div><label for="eSchema" id="lSchema">Register</label><input id="eSchema"></div>
+          <div><label for="eMatch" id="lMatch">Register field = form field</label><input id="eMatch" placeholder="registrationNumber = regNo"></div>
+        </div>
+        <label class="todo"><input type="checkbox" id="eNotExists"> <span id="lNotExists">Met when there is NO matching record</span></label>
+      </div>
+      <div id="eReasons">
+        <label for="eFail" id="lFail">Reason shown when not met</label><input id="eFail">
+        <label for="eNext" id="lNext">Next step for the applicant</label><input id="eNext">
+      </div>
+      <label for="eSrc" id="lSrc">Source (law, article)</label><input id="eSrc">
+      <div class="row"><button type="button" id="saveRule">Save rule</button><button type="button" class="ghost" id="cancelRule">Cancel</button></div>
+      <p class="err" id="editErr"></p>
+    </section>
+    <section class="card">
+      <h2 id="hChecks">Checks</h2>
+      <div id="findings" class="note">…</div>
+    </section>
+    <section class="card">
+      <h2 id="hPub">Publish</h2>
+      <p class="note" id="pubNote"></p>
+      <div class="row"><button type="button" id="pubBtn">Publish as a new version</button></div>
+      <p id="pubOut" class="note"></p>
+    </section>
+  </div>
+</div>
+<script src="block.js"></script>
+<script>
+const { $, esc, tr, text, api, send, start, describeRule, renderResult, buildForm, readForm, state } = Block;
+const L = {
+  en: { title: 'Eligibility rules', rules: 'Rules', addRule: '+ Add a rule', tryH: 'Try the rules', tryBtn: 'Try',
+    tryNote: 'Sample answers only. A try is guidance and never decides an application.', json: 'The rules as JSON (advanced)',
+    useJson: 'Use this JSON', badJson: 'This is not valid JSON.', ruleH: 'Rule', kind: 'What kind of rule', label: 'What the rule says',
+    field: 'Form field', fn: 'Work out first', op: 'Condition', value: 'Value', register: 'Register', match: 'Register field = form field',
+    notExists: 'Met when there is NO matching record', fail: 'Reason shown when not met', next: 'Next step for the applicant',
+    src: 'Source (law, article)', save: 'Save rule', cancel: 'Cancel', checks: 'Checks', pub: 'Publish', pubBtn: 'Publish as a new version',
+    edit: 'Edit', remove: 'Remove', none: 'No rules yet. Add the first one.', ok: 'No problems found. Ready to publish.',
+    publishable: 'Can be published (warnings do not block).', notPublishable: 'Fix the errors before publishing.',
+    published: 'Published version {v}. The service uses it once its set-up points to this version.',
+    unsaved: 'Changes not published yet', publishedV: 'Published version {v}', newSet: 'New rule set, not published yet',
+    rulesNote: 'Each rule is one condition, so every result has a clear cause. Rules read only the form\'s answers, never the applicant\'s name, phone or email.',
+    hint: 'For "between" give two values with a comma; for "is one of" give a comma-separated list.', noField: 'Pick the form field this rule reads.',
+    noLabel: 'Say in plain words what the rule checks.', pubOn: 'Each publish adds a new version. Published versions are never changed.', otherLangs: 'Text changed in this language only; update the other languages too (switch language or use the JSON).', grouped: 'This rule combines several conditions. Leave the field empty to keep them, or change them in the JSON below.', when: 'Only when', service: 'Service', blank: '-' },
+  pt: { title: 'Regras de elegibilidade', rules: 'Regras', addRule: '+ Adicionar uma regra', tryH: 'Experimentar as regras', tryBtn: 'Experimentar',
+    tryNote: 'Só respostas de exemplo. Um teste é orientação e nunca decide um pedido.', json: 'As regras em JSON (avançado)',
+    useJson: 'Usar este JSON', badJson: 'Isto não é JSON válido.', ruleH: 'Regra', kind: 'Tipo de regra', label: 'O que a regra diz',
+    field: 'Campo do formulário', fn: 'Calcular primeiro', op: 'Condição', value: 'Valor', register: 'Registo', match: 'Campo do registo = campo do formulário',
+    notExists: 'Cumprida quando NÃO há registo correspondente', fail: 'Motivo mostrado quando não cumprida', next: 'Próximo passo para o requerente',
+    src: 'Fonte (lei, artigo)', save: 'Guardar regra', cancel: 'Cancelar', checks: 'Verificações', pub: 'Publicar', pubBtn: 'Publicar como nova versão',
+    edit: 'Editar', remove: 'Remover', none: 'Ainda sem regras. Adicione a primeira.', ok: 'Sem problemas. Pronto para publicar.',
+    publishable: 'Pode ser publicado (os avisos não bloqueiam).', notPublishable: 'Corrija os erros antes de publicar.',
+    published: 'Versão {v} publicada. O serviço usa-a quando a sua configuração apontar para esta versão.',
+    unsaved: 'Alterações ainda não publicadas', publishedV: 'Versão {v} publicada', newSet: 'Novo conjunto de regras, ainda não publicado',
+    rulesNote: 'Cada regra é uma condição, para que cada resultado tenha uma causa clara. As regras só leem as respostas do formulário, nunca o nome, telefone ou email do requerente.',
+    hint: 'Para "está entre" indique dois valores com vírgula; para "é um de" uma lista separada por vírgulas.', noField: 'Escolha o campo do formulário que a regra lê.',
+    noLabel: 'Diga em palavras simples o que a regra verifica.', pubOn: 'Cada publicação cria uma nova versão. As versões publicadas nunca mudam.', otherLangs: 'Texto alterado só nesta língua; atualize também as outras (mude de língua ou use o JSON).', grouped: 'Esta regra combina várias condições. Deixe o campo vazio para as manter, ou altere-as no JSON abaixo.', when: 'Só quando', service: 'Serviço', blank: '-' } };
+const l = (k, v) => { let s = (L[state.lang] || L.en)[k] ?? L.en[k] ?? k; Object.entries(v || {}).forEach(([a, b]) => { s = s.replace('{' + a + '}', b); }); return s; };
+const OPS = ['equals', 'notEquals', 'greaterThan', 'greaterThanOrEqual', 'lessThan', 'lessThanOrEqual', 'between', 'in', 'notIn', 'contains', 'isEmpty', 'isNotEmpty', 'isTrue', 'isFalse'];
+const FNS = ['', 'ageYears', 'daysSince', 'daysUntil', 'count'];
+const UNARY = ['isEmpty', 'isNotEmpty', 'isTrue', 'isFalse'];
+
+let draft = null, publishedVersion = null, dirty = false, editing = -1, valTimer = null, all = [], publishable = false;
+
+// Text in the screen's language; other languages already written are kept, and a changed text is noted so they get
+// updated too.
+let langNotes = [];
+const lt = (s, old) => {
+  if (!s) return undefined;
+  const others = Object.keys(old?.text || {}).filter(k => k !== state.lang);
+  if (old && others.length && (old.text?.[state.lang] ?? '') !== s) langNotes.push(s);
+  const out = { text: Object.assign({}, old?.text || {}, { [state.lang]: s }) };
+  if (old?.key) out.key = old.key;
+  return out;
+};
+const txt = t => text(t);
+
+function labels() {
+  document.documentElement.lang = state.lang; $('lang').value = state.lang;
+  const map = { hTitle: 'title', hRules: 'rules', newRule: 'addRule', hTry: 'tryH', tryBtn: 'tryBtn', tryNote: 'tryNote', hJson: 'json', applyJson: 'useJson',
+    hEdit: 'ruleH', lKind: 'kind', lLabel: 'label', lField: 'field', lFn: 'fn', lOp: 'op', lValue: 'value', lSchema: 'register', lMatch: 'match',
+    lNotExists: 'notExists', lFail: 'fail', lNext: 'next', lSrc: 'src', saveRule: 'save', cancelRule: 'cancel', hChecks: 'checks', hPub: 'pub', pubBtn: 'pubBtn',
+    rulesNote: 'rulesNote', eHint: 'hint' };
+  Object.entries(map).forEach(([id, k]) => { $(id).textContent = l(k); });
+  $('kA').textContent = tr('ANSWER'); $('kR').textContent = tr('RECORD'); $('kP').textContent = tr('PERSON');
+  $('eOp').innerHTML = OPS.map(o => '<option value="' + o + '">' + esc(tr('op.' + o)) + '</option>').join('');
+  $('eFn').innerHTML = FNS.map(f => '<option value="' + f + '">' + esc(f ? tr('fn.' + f) : l('blank')) + '</option>').join('');
+}
+
+function header() {
+  const name = draft?.name ? txt(draft.name) : (draft?.appliesTo?.serviceCode || '');
+  const status = dirty ? l('unsaved') : publishedVersion ? l('publishedV', { v: publishedVersion }) : l('newSet');
+  $('hSub').textContent = (name ? name + ' · ' : '') + (draft?.code || '') + ' · ' + status;
+}
+
+function renderRules() {
+  const box = $('rules');
+  const rules = draft?.rules || [];
+  if (!rules.length) { box.innerHTML = '<p class="note">' + esc(l('none')) + '</p>'; return; }
+  box.innerHTML = rules.map((r, i) => '<div class="rulecard' + (i === editing ? ' editing' : '') + '">'
+    + '<span class="chip k-' + esc(r.kind) + '">' + esc(tr(r.kind)) + '</span> <span class="title">' + esc(txt(r.label) || r.id) + '</span>'
+    + (r.when ? '<p class="meta">' + esc(l('when')) + ': ' + esc(Block.describe(draft, r.when)) + '</p>' : '')
+    + '<p class="cond">' + esc(describeRule(draft, r)) + '</p>'
+    + (r.failReason ? '<p class="meta">' + esc(tr('ifNotMet')) + ': ' + esc(txt(r.failReason)) + '</p>' : '')
+    + (r.nextStep ? '<p class="meta">' + esc(tr('next')) + ': ' + esc(txt(r.nextStep)) + '</p>' : '')
+    + (r.source ? '<p class="meta">' + esc(tr('source')) + ': ' + esc(txt(r.source)) + '</p>' : '')
+    + '<div class="actions"><button type="button" class="ghost small" data-edit="' + i + '">' + esc(l('edit')) + '</button>'
+    + '<button type="button" class="ghost small" data-remove="' + i + '">' + esc(l('remove')) + '</button></div></div>').join('');
+  box.querySelectorAll('[data-edit]').forEach(b => { b.onclick = () => openEditor(+b.dataset.edit); });
+  box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = () => { draft.rules.splice(+b.dataset.remove, 1); changed(); }; });
+}
+
+function formFieldNames() {
+  const names = new Set(state.ctx.formFields || []);
+  Object.keys(draft?.questions || {}).forEach(k => names.add(k));
+  Block.fieldsOf(draft || {}).forEach(k => names.add(k));
+  return [...names].sort();
+}
+
+function formSchema() {
+  // The service form's fields, as the host gave them, so the checks can say when a rule reads a field the form lacks.
+  if (!state.ctx.formFields || !state.ctx.formFields.length) return null;
+  const root = { properties: {} };
+  state.ctx.formFields.forEach(f => { let node = root; f.split('.').forEach(p => { node.properties = node.properties || {}; node = node.properties[p] = node.properties[p] || {}; }); });
+  return root;
+}
+
+function kindNow() { return document.querySelector('input[name=kind]:checked').value; }
+function showKind() {
+  const k = kindNow(); $('eAnswer').hidden = k !== 'ANSWER'; $('eRecord').hidden = k !== 'RECORD'; $('eReasons').hidden = k === 'PERSON';
+  $('eValue').disabled = UNARY.includes($('eOp').value);
+}
+
+function openEditor(i) {
+  editing = i; $('editor').hidden = false; $('editErr').textContent = '';
+  $('fieldList').innerHTML = formFieldNames().map(n => '<option value="' + esc(n) + '">').join('');
+  const r = i >= 0 ? draft.rules[i] : { kind: 'ANSWER' };
+  document.querySelector('input[name=kind][value="' + (r.kind || 'ANSWER') + '"]').checked = true;
+  $('eLabel').value = txt(r.label) || '';
+  const c = r.check && r.check.field ? r.check : {};
+  $('eField').value = (c.field || '').replace(/^\$\./, ''); $('eFn').value = c.fn || ''; $('eOp').value = c.op || 'equals';
+  $('eValue').value = c.value === undefined ? '' : Array.isArray(c.value) ? c.value.join(', ') : String(c.value);
+  $('eSchema').value = r.record?.schema || '';
+  $('eMatch').value = Object.entries(r.record?.match || {}).map(([a, b]) => a + ' = ' + String(b).replace(/^\$\./, '')).join(', ');
+  $('eNotExists').checked = r.record?.require === 'NOT_EXISTS';
+  $('eFail').value = txt(r.failReason) || ''; $('eNext').value = txt(r.nextStep) || ''; $('eSrc').value = txt(r.source) || '';
+  if (i >= 0 && r.check && !r.check.field) { $('editErr').textContent = l('grouped'); }
+  showKind(); renderRules(); $('eLabel').focus();
+}
+
+function parseValue(op, v) {
+  const one = s => (s === '' || isNaN(+s)) ? (s === 'true' ? true : s === 'false' ? false : s) : +s;
+  if (['in', 'notIn', 'between'].includes(op)) return v.split(',').map(s => s.trim()).filter(s => s !== '').map(one);
+  return one(v.trim());
+}
+
+function saveRule() {
+  const k = kindNow(); const old = editing >= 0 ? draft.rules[editing] : {};
+  if (!$('eLabel').value.trim()) { $('editErr').textContent = l('noLabel'); return; }
+  const before = langNotes.length;
+  const r = { id: old.id || nextId(), kind: k, label: lt($('eLabel').value.trim(), old.label) };
+  if (old.when) r.when = old.when;
+  if (k === 'ANSWER') {
+    // A rule built here is one condition; a rule with a group (and/or) keeps its condition unless the field is changed.
+    if (old.check && !old.check.field && !$('eField').value.trim()) r.check = old.check;
+    else {
+      if (!$('eField').value.trim()) { $('editErr').textContent = l('noField'); return; }
+      const op = $('eOp').value; const check = { field: $('eField').value.trim(), op };
+      if ($('eFn').value) check.fn = $('eFn').value;
+      if (!UNARY.includes(op)) check.value = parseValue(op, $('eValue').value);
+      r.check = check;
+    }
+  }
+  if (k === 'RECORD') {
+    const m = {};
+    $('eMatch').value.split(',').forEach(p => { const [a, b] = p.split('=').map(s => s && s.trim()); if (a && b) m[a] = '$.' + b.replace(/^\$\./, ''); });
+    r.record = { schema: $('eSchema').value.trim(), match: m, activeOn: old.record?.activeOn || '$today', require: $('eNotExists').checked ? 'NOT_EXISTS' : 'EXISTS' };
+  }
+  if (k !== 'PERSON') { r.failReason = lt($('eFail').value.trim(), old.failReason); r.nextStep = lt($('eNext').value.trim(), old.nextStep); }
+  r.source = lt($('eSrc').value.trim(), old.source);
+  if (langNotes.length > before) { langNotes.length = before; langNotes.push(r.id); }
+  if (old.onFail) r.onFail = old.onFail;
+  Object.keys(r).forEach(x => { if (r[x] === undefined) delete r[x]; });
+  if (editing >= 0) draft.rules[editing] = r; else draft.rules.push(r);
+  closeEditor(); changed();
+}
+function nextId() { let n = (draft.rules || []).length + 1; while ((draft.rules || []).some(r => r.id === 'R' + n)) n++; return 'R' + n; }
+function closeEditor() { editing = -1; $('editor').hidden = true; renderRules(); }
+
+function changed() { dirty = true; header(); renderRules(); $('json').value = JSON.stringify(draft, null, 2); scheduleChecks(); buildTry(); }
+
+function scheduleChecks() { clearTimeout(valTimer); valTimer = setTimeout(checks, 300); }
+async function checks() {
+  const box = $('findings'); box.className = '';
+  try {
+    const j = await api('/v1/rulesets/_validate', { method: 'POST', body: JSON.stringify({ ruleSet: draft, formSchema: formSchema() }) });
+    publishable = j.publishable;
+    const notes = [...new Set(langNotes)].map(id => '<div class="finding f-WARNING">' + esc(id) + ': ' + esc(l('otherLangs')) + '</div>').join('');
+    box.innerHTML = notes + (j.findings.length === 0 ? '<div class="finding f-OK">' + esc(l(notes ? 'publishable' : 'ok')) + '</div>'
+      : '<div class="finding f-' + (j.publishable ? 'OK' : 'ERROR') + '">' + esc(l(j.publishable ? 'publishable' : 'notPublishable')) + '</div>'
+        + j.findings.map(f => '<div class="finding f-' + f.severity + '">' + (f.ruleId ? esc(f.ruleId) + ': ' : '') + esc(f.message) + '</div>').join(''));
+  } catch (e) { publishable = false; box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+  pubState();
+}
+
+function pubState() {
+  const can = !!state.info?.canPublish;
+  $('pubNote').textContent = can ? l('pubOn') : (state.info?.publishNote || '');
+  $('pubBtn').disabled = !can || !publishable || !dirty || !(draft.rules || []).length;
+}
+async function publish() {
+  $('pubOut').className = 'note'; $('pubOut').textContent = '…';
+  try {
+    const j = await api('/v1/rulesets/_publish', { method: 'POST', body: JSON.stringify({ ruleSet: draft, formSchema: formSchema() }) });
+    publishedVersion = j.version; draft.version = j.version; dirty = false; header(); pubState();
+    $('pubOut').textContent = l('published', { v: j.version });
+    send('ELIGIBILITY_RULES_PUBLISHED', { ruleSetCode: j.ruleSetCode, version: j.version });
+  } catch (e) { $('pubOut').className = 'err'; $('pubOut').textContent = e.message; }
+}
+
+function buildTry() { buildForm($('tryForm'), draft, 'try_'); $('tryOut').innerHTML = ''; }
+async function tryRules() {
+  try {
+    const j = await api('/v1/rulesets/_try', { method: 'POST', body: JSON.stringify({ ruleSet: draft, answers: readForm(draft, 'try_'), locale: state.lang }) });
+    $('tryOut').innerHTML = renderResult(j, {});
+  } catch (e) { $('tryOut').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+}
+
+async function load(ctx) {
+  let rs = null;
+  try {
+    if (ctx.ruleSetCode) rs = await api('/v1/rulesets/' + encodeURIComponent(ctx.ruleSetCode) + (ctx.ruleSetVersion ? '?version=' + ctx.ruleSetVersion : ''));
+    else if (ctx.serviceCode) rs = (await api('/v1/rulesets?serviceCode=' + encodeURIComponent(ctx.serviceCode)))[0] || null;
+  } catch (e) { if (e.status !== 404) throw e; }
+  langNotes = [];
+  if (rs) { draft = JSON.parse(JSON.stringify(rs)); publishedVersion = rs.version || 1; }
+  else {
+    const svc = ctx.serviceCode || 'NEW_SERVICE';
+    draft = { code: svc + '_ELIGIBILITY', appliesTo: { product: 'STUDIO', serviceCode: svc }, rules: [], questions: {} };
+    publishedVersion = null;
+  }
+  draft.rules = draft.rules || [];
+  dirty = false; editing = -1; $('editor').hidden = true;
+  header(); renderRules(); $('json').value = JSON.stringify(draft, null, 2); buildTry(); checks();
+}
+
+async function onContext(ctx) {
+  labels();
+  if (!state.framed) {
+    all = await api('/v1/rulesets');
+    $('pick').hidden = false;
+    $('pick').innerHTML = all.map(s => '<option value="' + esc(s.code) + '">' + esc((txt(s.name) || s.code).replace(/:[^:]*$/, '')) + '</option>').join('');
+    if (!ctx.ruleSetCode && !ctx.serviceCode && all.length) ctx.ruleSetCode = all[0].code;
+    const cur = ctx.ruleSetCode || (all.find(s => s.appliesTo?.serviceCode === ctx.serviceCode) || {}).code;
+    if (cur) $('pick').value = cur;
+  } else { $('lang').hidden = true; }
+  try { await load(ctx); } catch (e) { $('rules').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+}
+
+$('pick').onchange = () => { state.ctx.ruleSetCode = $('pick').value; state.ctx.ruleSetVersion = null; load(state.ctx); };
+$('lang').onchange = () => { state.lang = $('lang').value; labels(); header(); renderRules(); buildTry(); checks(); };
+$('newRule').onclick = () => openEditor(-1);
+document.querySelectorAll('input[name=kind]').forEach(r => { r.onchange = showKind; });
+$('eOp').onchange = showKind;
+$('saveRule').onclick = saveRule; $('cancelRule').onclick = closeEditor;
+$('tryBtn').onclick = tryRules; $('pubBtn').onclick = publish;
+$('applyJson').onclick = () => { try { draft = JSON.parse($('json').value); draft.rules = draft.rules || []; $('jsonErr').textContent = ''; changed(); } catch (e) { $('jsonErr').textContent = l('badJson'); } };
+
+start(onContext);
+</script>
+</body>
+</html>

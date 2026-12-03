@@ -1,0 +1,146 @@
+{
+  "code": "MZ_VET_EXPORT_CERT_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_VET_EXPORT_CERT",
+    "text": {
+      "en": "Export sanitary certificate: who can apply",
+      "pt": "Certificado sanitário de exportação: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "VET_EXPORT_CERT"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VET_EXPORT_CERT_R1",
+        "text": {
+          "en": "The consignment can be inspected by a veterinary officer before departure.",
+          "pt": "A remessa pode ser inspeccionada por um médico veterinário antes da partida."
+        }
+      },
+      "source": {
+        "key": "ELIG_VET_EXPORT_CERT_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VET_EXPORT_CERT_R2",
+        "text": {
+          "en": "Products of animal origin come from a licensed establishment.",
+          "pt": "Os produtos de origem animal provêm de um estabelecimento licenciado."
+        }
+      },
+      "source": {
+        "key": "ELIG_VET_EXPORT_CERT_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R2A",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_VET_ESTABLISHMENT_originEstablishmentLicenceNo",
+        "text": {
+          "en": "The establishment holds a valid veterinary establishment licence (checked with the licence records).",
+          "pt": "O estabelecimento tem uma licença veterinária válida (verificado nos registos de licenças)."
+        }
+      },
+      "source": {
+        "key": "ELIG_VET_EXPORT_CERT_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      },
+      "when": {
+        "field": "originEstablishmentLicenceNo",
+        "op": "isNotEmpty"
+      },
+      "record": {
+        "schema": "lnp:VET_ESTABLISHMENT",
+        "match": {
+          "certificateNumber": "$.originEstablishmentLicenceNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_VET_ESTABLISHMENT_originEstablishmentLicenceNo_FAIL",
+        "text": {
+          "en": "The establishment licence number was not found as an approved, valid veterinary establishment licence.",
+          "pt": "O número da licença do estabelecimento não foi encontrado como licença veterinária aprovada e válida."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_VET_ESTABLISHMENT_originEstablishmentLicenceNo_NEXT",
+        "text": {
+          "en": "Check the establishment licence number.",
+          "pt": "Verifique o número da licença do estabelecimento."
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VET_EXPORT_CERT_R3",
+        "text": {
+          "en": "The exporter knows the importing country's health requirements.",
+          "pt": "O exportador conhece os requisitos sanitários do país importador."
+        }
+      },
+      "source": {
+        "key": "ELIG_VET_EXPORT_CERT_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VET_EXPORT_CERT_R4",
+        "text": {
+          "en": "One certificate covers one consignment of one item type.",
+          "pt": "Um certificado abrange uma remessa de um tipo de item."
+        }
+      },
+      "source": {
+        "key": "ELIG_VET_EXPORT_CERT_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "originEstablishmentLicenceNo": {
+      "label": {
+        "key": "ELIG_Q_VET_EXPORT_CERT_originEstablishmentLicenceNo",
+        "text": {
+          "en": "Origin establishment licence No. (products)",
+          "pt": "N.º da licença do estabelecimento de origem"
+        }
+      },
+      "type": "string"
+    }
+  }
+}

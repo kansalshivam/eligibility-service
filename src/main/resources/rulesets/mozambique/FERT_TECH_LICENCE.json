@@ -1,0 +1,124 @@
+{
+  "code": "MZ_FERT_TECH_LICENCE_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_FERT_TECH_LICENCE",
+    "text": {
+      "en": "Fertiliser technical licence: who can apply",
+      "pt": "Licença técnica de fertilizantes: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "FERT_TECH_LICENCE"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_FERT_TECH_LICENCE_R1",
+        "text": {
+          "en": "The applicant holds a fertiliser operator licence as an importer, exporter or transit agent.",
+          "pt": "O requerente possui licença de operador de fertilizantes como importador, exportador ou transitário."
+        }
+      },
+      "source": {
+        "key": "ELIG_FERT_TECH_LICENCE_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R1A",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_FERT_OPERATOR_operatorLicenceNo",
+        "text": {
+          "en": "The fertiliser operator licence of the applicant is valid (checked with the licence records).",
+          "pt": "A licença de operador de fertilizantes do requerente é válida (verificado nos registos de licenças)."
+        }
+      },
+      "source": {
+        "key": "ELIG_FERT_TECH_LICENCE_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      },
+      "record": {
+        "schema": "lnp:FERT_OPERATOR",
+        "match": {
+          "certificateNumber": "$.operatorLicenceNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_FERT_OPERATOR_operatorLicenceNo_FAIL",
+        "text": {
+          "en": "The fertiliser operator licence number was not found as an approved, valid licence.",
+          "pt": "O número da licença de operador de fertilizantes não foi encontrado como licença aprovada e válida."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_FERT_OPERATOR_operatorLicenceNo_NEXT",
+        "text": {
+          "en": "Apply for or renew the fertiliser operator licence first.",
+          "pt": "Peça ou renove primeiro a licença de operador de fertilizantes."
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_FERT_TECH_LICENCE_R2",
+        "text": {
+          "en": "Every product in the consignment is registered with the authority.",
+          "pt": "Todos os produtos da remessa estão registados junto da autoridade."
+        }
+      },
+      "source": {
+        "key": "ELIG_FERT_TECH_LICENCE_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_FERT_TECH_LICENCE_R3",
+        "text": {
+          "en": "One licence covers one consignment and one product class.",
+          "pt": "Uma licença abrange uma remessa e uma classe de produto."
+        }
+      },
+      "source": {
+        "key": "ELIG_FERT_TECH_LICENCE_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "operatorLicenceNo": {
+      "label": {
+        "key": "ELIG_Q_FERT_TECH_LICENCE_operatorLicenceNo",
+        "text": {
+          "en": "Fertiliser operator licence No.",
+          "pt": "N.º da licença de operador de fertilizantes"
+        }
+      },
+      "type": "string"
+    }
+  }
+}

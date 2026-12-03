@@ -1,0 +1,12 @@
+{
+  "_about": "Example Studio service form for the PSSB benefit example (serviceDetails). For tests and the demo only.",
+  "type": "object",
+  "properties": {
+    "applicantDateOfBirth": { "type": "string", "format": "date" },
+    "householdRegistryId": { "type": "string" },
+    "householdMembers": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "ableToWork": { "type": "boolean" } } }
+    }
+  }
+}

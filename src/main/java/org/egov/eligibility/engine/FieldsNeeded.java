@@ -1,0 +1,114 @@
+package org.egov.eligibility.engine;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.egov.eligibility.model.Model.Condition;
+import org.egov.eligibility.model.Model.ItemCondition;
+import org.egov.eligibility.model.Model.Question;
+import org.egov.eligibility.model.Model.Rule;
+import org.egov.eligibility.model.Model.RuleKind;
+import org.egov.eligibility.model.Model.RuleSet;
+
+/**
+ * Lists the answers a rule set reads, so a caller can send exactly those and nothing more. Studio removes applicant
+ * details before every plug-in call; with this list it can pass in only the fields the rules use, and the rule set
+ * says which of them are personal (as declared in its {@code questions}).
+ *
+ * <p>A list condition ({@code anyItem}, {@code everyItem}, {@code count}, {@code sum}) needs the whole list, so the
+ * list's path is reported, not its items' fields. {@code PERSON} rules read nothing.
+ */
+public final class FieldsNeeded {
+
+	private FieldsNeeded() {
+	}
+
+	/** One answer a rule set reads: its path, whether the rule set marks it personal, and which rules use it. */
+	public record NeededField(String field, boolean personal, List<String> usedBy) {
+	}
+
+	public static List<NeededField> of(RuleSet ruleSet) {
+		Map<String, Set<String>> usedBy = new LinkedHashMap<>();
+		if (ruleSet != null && ruleSet.rules() != null) {
+			for (Rule r : ruleSet.rules()) {
+				if (r == null || r.kind() == RuleKind.PERSON) {
+					continue;
+				}
+				String id = r.id();
+				walk(r.when(), id, usedBy);
+				walk(r.check(), id, usedBy);
+				if (r.record() != null) {
+					if (r.record().match() != null) {
+						r.record().match().values().forEach(v -> addRef(v, id, usedBy));
+					}
+					addRef(r.record().activeOn(), id, usedBy);
+				}
+			}
+		}
+		Map<String, Question> questions = ruleSet == null || ruleSet.questions() == null ? Map.of()
+				: ruleSet.questions();
+		List<NeededField> out = new ArrayList<>();
+		usedBy.forEach((field, rules) -> {
+			Question q = questions.get(field);
+			boolean personal = q != null && Boolean.TRUE.equals(q.personal());
+			out.add(new NeededField(field, personal, List.copyOf(rules)));
+		});
+		return out;
+	}
+
+	private static void walk(Condition c, String ruleId, Map<String, Set<String>> usedBy) {
+		if (c == null) {
+			return;
+		}
+		if (c.all() != null) {
+			c.all().forEach(child -> walk(child, ruleId, usedBy));
+			return;
+		}
+		if (c.any() != null) {
+			c.any().forEach(child -> walk(child, ruleId, usedBy));
+			return;
+		}
+		if (c.not() != null) {
+			walk(c.not(), ruleId, usedBy);
+			return;
+		}
+		ItemCondition items = c.anyItem() != null ? c.anyItem() : c.everyItem();
+		if (items != null) {
+			// The item fields inside "where" are read from each item, so the whole list is what is needed.
+			add(ConditionEvaluator.stripRef(items.list()), ruleId, usedBy);
+			return;
+		}
+		if (c.field() != null) {
+			add(ConditionEvaluator.stripRef(c.field()), ruleId, usedBy);
+		}
+		addRef(c.asOf(), ruleId, usedBy);
+		if (c.value() instanceof String s) {
+			addRef(s, ruleId, usedBy);
+		}
+		else if (c.value() instanceof List<?> list) {
+			for (Object v : list) {
+				if (v instanceof String s) {
+					addRef(s, ruleId, usedBy);
+				}
+			}
+		}
+	}
+
+	/** Adds a {@code $.field} reference; {@code $today} and plain values are not answers. */
+	private static void addRef(String ref, String ruleId, Map<String, Set<String>> usedBy) {
+		if (ref != null && ref.startsWith("$.")) {
+			add(ConditionEvaluator.stripRef(ref), ruleId, usedBy);
+		}
+	}
+
+	private static void add(String field, String ruleId, Map<String, Set<String>> usedBy) {
+		if (field == null || field.isBlank()) {
+			return;
+		}
+		usedBy.computeIfAbsent(field, k -> new LinkedHashSet<>()).add(ruleId);
+	}
+}

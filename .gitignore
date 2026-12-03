@@ -1,0 +1,22 @@
+# build output
+target/
+*.class
+*.log
+
+# local-only tools and stale logs (point at real systems or old builds)
+tools/live_licence_check.py
+deploy/test/k8s-run.txt
+
+# editor and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# never commit secrets
+*.env
+.env*
+*.pem
+*.key
+kubeconfig*

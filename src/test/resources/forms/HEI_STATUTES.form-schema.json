@@ -1,0 +1,240 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "statutesCategory",
+      "institutionName",
+      "creationInstrumentReference",
+      "adoptingBody",
+      "dateAdopted",
+      "summary",
+      "declaration"
+    ],
+    "properties": {
+      "statutesCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "initial",
+                "initial.university",
+                "initial.polytechnic",
+                "initial.higherinstitute",
+                "initial.higherschool",
+                "amendment",
+                "amendment.university",
+                "amendment.polytechnic",
+                "amendment.higherinstitute",
+                "amendment.higherschool"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "initial"
+                  },
+                  {
+                    "enum": [
+                      "initial.university",
+                      "initial.polytechnic",
+                      "initial.higherinstitute",
+                      "initial.higherschool"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "amendment"
+                  },
+                  {
+                    "enum": [
+                      "amendment.university",
+                      "amendment.polytechnic",
+                      "amendment.higherinstitute",
+                      "amendment.higherschool"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "institutionName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "creationInstrumentReference": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "institutionLicenceNo": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50
+      },
+      "adoptingBody": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "dateAdopted": {
+        "type": "string",
+        "format": "date"
+      },
+      "previousApprovalNo": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "summary": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 2000,
+        "pattern": "\\S"
+      },
+      "articles": {
+        "type": "array",
+        "minItems": 0,
+        "maxItems": 300,
+        "items": {
+          "type": "object",
+          "required": [
+            "articleNumber",
+            "changeType",
+            "summaryOfChange"
+          ],
+          "properties": {
+            "articleNumber": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "pattern": "\\S"
+            },
+            "changeType": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "AMENDED",
+                "REVOKED"
+              ]
+            },
+            "summaryOfChange": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 300,
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "statutesCategory"
+          ],
+          "properties": {
+            "statutesCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "amendment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "previousApprovalNo"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "statutesCategory"
+          ],
+          "properties": {
+            "statutesCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "amendment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "articles"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "statutesCategory"
+          ],
+          "properties": {
+            "statutesCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "amendment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "articles"
+          ],
+          "properties": {
+            "articles": {
+              "minItems": 1
+            }
+          }
+        }
+      }
+    ]
+  }
+}

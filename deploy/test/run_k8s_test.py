@@ -1,0 +1,219 @@
+"""Installs the eligibility-service Helm chart into a local Kubernetes (kind) the way test-lts would, and checks it.
+
+    python -I deploy/test/run_k8s_test.py
+
+- Creates kind cluster "eligibility-test" if missing (separate from every other test cluster).
+- Builds the image as egovio/eligibility-service:0.2.0 LOCALLY and loads it into kind. Nothing is pushed.
+- Adds what a DIGIT cluster already has: namespace egov and the egov-service-host ConfigMap (keys mdms-v2, registry,
+  same names as on test-lts).
+- `helm upgrade --install` with the chart's own values plus test overrides (rule sets from files and the stand-in
+  registry, because kind has no MDMS or Registry), then checks: rollout, probes, API, Studio plug-in, two replicas,
+  a pod killed mid-run, helm upgrade and rollback. Results in deploy/test/k8s_results.json.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SERVICE = os.path.dirname(os.path.dirname(HERE))  # eligibility-service
+ROOT = os.path.dirname(SERVICE)
+TOOLS = os.path.join(ROOT, "prototype", "telemetry", ".tools")
+KUBECTL = os.path.join(TOOLS, "k8s", "kubectl.exe")
+KIND = os.path.join(TOOLS, "k8s", "kind.exe")
+HELM = os.path.join(TOOLS, "helm-dl", "windows-arm64", "helm.exe")
+CLUSTER = "eligibility-test"
+CTX = ["--context", f"kind-{CLUSTER}"]
+CHART = os.path.join(SERVICE, "deploy", "helm", "eligibility-service")
+IMAGE = "egovio/eligibility-service:0.2.0"
+NS = "egov"
+PORT = 18611
+BASE = f"http://127.0.0.1:{PORT}/eligibility"
+results = []
+
+
+def run(cmd, check=True, timeout=600, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **kw)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"{' '.join(cmd[:4])} failed: {(r.stderr or r.stdout)[-1500:]}")
+    return r
+
+
+def record(name, ok, detail=""):
+    results.append({"check": name, "ok": bool(ok), "detail": detail})
+    print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail else ""), flush=True)
+
+
+def kubectl(*args, **kw):
+    return run([KUBECTL, *CTX, *args], **kw)
+
+
+def http(method, path, body=None, headers=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method,
+                                 headers={"Content-Type": "application/json", **(headers or {})})
+    def parse(raw):
+        try:
+            return json.loads(raw or "null")
+        except ValueError:
+            return raw  # a page or script, not JSON
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, parse(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        return e.code, parse(e.read().decode("utf-8"))
+
+
+def wait_http(seconds=90):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            s, _ = http("GET", "/actuator/health")
+            if s == 200:
+                return True
+        except Exception:
+            pass
+        time.sleep(2)
+    return False
+
+
+def port_forward():
+    return subprocess.Popen([KUBECTL, *CTX, "-n", NS, "port-forward", "svc/eligibility-service", f"{PORT}:8080"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+TEST_VALUES = """
+global:
+  mode: prod
+  containerRegistry: egovio
+  domain: eligibility-test.local   # on test-lts the environment file sets global.domain
+extraEnv:
+  app: |
+    - name: ELIGIBILITY_STORE
+      value: "file"
+    - name: REGISTRY_MODE
+      value: "standin"
+"""
+
+GOOD = {"serviceCode": "ANIMAL_MOVEMENT", "mode": "SUBMIT", "locale": "en", "answers": {
+    "movementCategory": {"selected": ["slaughter.cattle"]}, "originDistrict": "D1", "fromRestrictedZone": "NO",
+    "movementDate": "2026-12-05", "transporterType": "COMMERCIAL_TRANSPORTER", "transporterRegNo": "MZ-TR-0001",
+    "destinationPremisesType": "SLAUGHTERHOUSE", "destinationEstablishmentRegNo": "MZ-SH-0001"}}
+
+
+def api_checks(label):
+    s, r = http("POST", "/v1/_check", GOOD, {"X-Tenant-ID": "SKMZ1"})
+    outcomes = {x["ruleId"]: x["outcome"] for x in (r or {}).get("results", [])} if s == 200 else {}
+    record(f"{label}: check at submit", s == 200 and r["outcome"] == "NEEDS_CHECK"
+           and outcomes.get("R3B_SLAUGHTERHOUSE_REGISTERED") == "PASS" and outcomes.get("R4_TRANSPORTER_REGISTERED") == "PASS",
+           f"status {s}, outcome {(r or {}).get('outcome')}")
+    bad = json.loads(json.dumps(GOOD))
+    bad["answers"]["fromRestrictedZone"] = "YES"
+    s, r = http("POST", "/v1/_check", bad, {"X-Tenant-ID": "SKMZ1"})
+    record(f"{label}: not eligible with reason", s == 200 and r["outcome"] == "NOT_ELIGIBLE",
+           f"outcome {(r or {}).get('outcome')}")
+    s, r = http("POST", "/v1/studio/_plugin", {"context": {"tenantId": "SKMZ1", "serviceCode": "ANIMAL_MOVEMENT",
+                                                           "action": "SUBMIT", "triggeredBy": "ON_ACTION"},
+                                               "config": {}, "application": {"serviceDetails": bad["answers"]}})
+    record(f"{label}: Studio plug-in flags for the officer by default", s == 200 and r["status"] == "SUCCESS"
+           and r["data"]["flaggedForOfficer"] is True and r["data"]["reasons"], f"http {s}, status {(r or {}).get('status')}")
+    s, r = http("POST", "/v1/studio/_plugin", {"context": {"tenantId": "SKMZ1", "serviceCode": "ANIMAL_MOVEMENT",
+                                                           "action": "SUBMIT", "triggeredBy": "ON_ACTION"},
+                                               "config": {"onNotEligible": "BLOCK"}, "application": {"serviceDetails": bad["answers"]}})
+    record(f"{label}: Studio plug-in stops the action when set to block", s == 422 and r["status"] == "FAILURE" and r["reasons"],
+           f"http {s}, status {(r or {}).get('status')}")
+    s, r = http("GET", "/v1/info")
+    record(f"{label}: block info (contract version, screens)", s == 200 and r["contractVersion"] == "1.0" and len(r["screens"]) == 2,
+           f"status {s}")
+    for page in ("/ui/rules.html", "/ui/result.html", "/ui/block.js"):
+        s, _ = http("GET", page)
+        record(f"{label}: block screen served {page}", s == 200, f"status {s}")
+    s, r = http("GET", "/v1/rulesets", headers={"X-Tenant-ID": "SKMZ1"})
+    record(f"{label}: 30 rule sets loaded (29 licence types + 1 benefit example)", s == 200 and len(r) == 30, f"{len(r) if isinstance(r, list) else r}")
+    s, r = http("POST", "/v1/_check", {"answers": {}}, {})
+    record(f"{label}: missing tenant header is a 400", s == 400, f"status {s}")
+
+
+def main():
+    clusters = run([KIND, "get", "clusters"]).stdout.split()
+    if CLUSTER not in clusters:
+        print("creating kind cluster", CLUSTER, flush=True)
+        run([KIND, "create", "cluster", "--name", CLUSTER, "--wait", "120s"], timeout=900)
+    record("cluster ready", True, CLUSTER)
+
+    run(["docker", "build", "-t", IMAGE, SERVICE], timeout=900)
+    run([KIND, "load", "docker-image", IMAGE, "--name", CLUSTER], timeout=600)
+    record("image built locally and loaded (not pushed)", True, IMAGE)
+
+    # Start from a clean release: with the same image tag, an existing release keeps its old pods (and the old
+    # image) running, so a reused cluster would test yesterday's build.
+    run([HELM, "--kube-context", f"kind-{CLUSTER}", "uninstall", "eligibility-service", "-n", NS, "--wait"],
+        timeout=300, check=False)
+    kubectl("create", "namespace", NS, check=False)
+    kubectl("-n", NS, "create", "configmap", "egov-service-host",
+            "--from-literal=mdms-v2=http://mdms-v2.egov:8080/", "--from-literal=registry=http://registry.egov:8080/",
+            check=False)
+    values = os.path.join(HERE, "test-values.yaml")
+    with open(values, "w", encoding="utf-8") as f:
+        f.write(TEST_VALUES)
+
+    run([HELM, "dependency", "build", CHART], timeout=300)
+    run([HELM, "--kube-context", f"kind-{CLUSTER}", "upgrade", "--install", "eligibility-service", CHART,
+         "-n", NS, "-f", values, "--wait", "--timeout", "180s"], timeout=400)
+    record("helm install", True)
+
+    dep = json.loads(kubectl("-n", NS, "get", "deployment", "eligibility-service", "-o", "json").stdout)
+    c = dep["spec"]["template"]["spec"]["containers"][0]
+    env = {e["name"]: e for e in c.get("env", [])}
+    record("image from chart appVersion", c["image"] == IMAGE, c["image"])
+    record("MDMS and registry hosts from egov-service-host",
+           env.get("MDMS_SERVICE_HOST", {}).get("valueFrom", {}).get("configMapKeyRef", {}).get("key") == "mdms-v2"
+           and env.get("REGISTRY_SERVICE_HOST", {}).get("valueFrom", {}).get("configMapKeyRef", {}).get("key") == "registry")
+    record("test override wins (file store, stand-in registry)",
+           env.get("ELIGIBILITY_STORE", {}).get("value") == "file" and env.get("REGISTRY_MODE", {}).get("value") == "standin")
+    record("liveness and readiness probes set", bool(c.get("livenessProbe")) and bool(c.get("readinessProbe")))
+
+    pf = port_forward()
+    try:
+        record("service answers through the cluster", wait_http())
+        api_checks("1 replica")
+
+        kubectl("-n", NS, "scale", "deployment/eligibility-service", "--replicas=2")
+        kubectl("-n", NS, "rollout", "status", "deployment/eligibility-service", "--timeout=180s", timeout=240)
+        record("scaled to 2 replicas", True)
+        pods = kubectl("-n", NS, "get", "pods", "-l", "app=eligibility-service", "-o",
+                       "jsonpath={.items[*].metadata.name}").stdout.split()
+        kubectl("-n", NS, "delete", "pod", pods[0], "--wait=false")
+        pf.kill()
+        time.sleep(3)
+        pf = port_forward()
+        ok = wait_http()
+        record("still answers after a pod is killed", ok)
+        api_checks("after pod kill")
+
+        run([HELM, "--kube-context", f"kind-{CLUSTER}", "upgrade", "eligibility-service", CHART, "-n", NS,
+             "-f", values, "--set", "replicas=1", "--wait", "--timeout", "180s"], timeout=400)
+        run([HELM, "--kube-context", f"kind-{CLUSTER}", "rollback", "eligibility-service", "-n", NS,
+             "--wait", "--timeout", "180s"], timeout=400)
+        record("helm upgrade and rollback", True)
+        pf.kill()
+        time.sleep(3)
+        pf = port_forward()
+        record("answers after rollback", wait_http())
+        api_checks("after rollback")
+    finally:
+        pf.kill()
+
+    passed = sum(r["ok"] for r in results)
+    out = {"passed": passed, "total": len(results), "results": results}
+    with open(os.path.join(HERE, "k8s_results.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=2)
+    print(f"\n{passed} of {len(results)} checks passed", flush=True)
+    sys.exit(0 if passed == len(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

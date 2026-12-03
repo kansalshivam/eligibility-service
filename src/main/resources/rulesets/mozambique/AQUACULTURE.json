@@ -1,0 +1,234 @@
+{
+  "code": "MZ_AQUACULTURE_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_AQUACULTURE",
+    "text": {
+      "en": "Aquaculture licence: who can apply",
+      "pt": "Licença de aquacultura: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "AQUACULTURE"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_AQUACULTURE_R1",
+        "text": {
+          "en": "The operator has the right to use the land or water area of the site.",
+          "pt": "O operador tem direito de uso da terra ou da área de água do local."
+        }
+      },
+      "source": {
+        "key": "ELIG_AQUACULTURE_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_AQUACULTURE_R2",
+        "text": {
+          "en": "Water used by the installation is licensed where a water use licence is required.",
+          "pt": "A água utilizada pela instalação está licenciada quando é exigida licença de uso de água."
+        }
+      },
+      "source": {
+        "key": "ELIG_AQUACULTURE_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R2A",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_WATER_USE_waterUseLicenceNo",
+        "text": {
+          "en": "The water use licence given is valid (checked with the licence records).",
+          "pt": "A licença de uso de água indicada é válida (verificado nos registos de licenças)."
+        }
+      },
+      "source": {
+        "key": "ELIG_AQUACULTURE_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      },
+      "when": {
+        "field": "waterUseLicenceNo",
+        "op": "isNotEmpty"
+      },
+      "record": {
+        "schema": "lnp:WATER_USE",
+        "match": {
+          "certificateNumber": "$.waterUseLicenceNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_WATER_USE_waterUseLicenceNo_FAIL",
+        "text": {
+          "en": "The water use licence number was not found as an approved, valid licence.",
+          "pt": "O número da licença de uso de água não foi encontrado como licença aprovada e válida."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_WATER_USE_waterUseLicenceNo_NEXT",
+        "text": {
+          "en": "Check the water use licence number, or apply for one if it is required.",
+          "pt": "Verifique o número da licença de uso de água, ou peça uma se for necessária."
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_AQUACULTURE_R3",
+        "text": {
+          "en": "The installation prevents escapes and manages its effluent.",
+          "pt": "A instalação evita fugas e gere os seus efluentes."
+        }
+      },
+      "source": {
+        "key": "ELIG_AQUACULTURE_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      },
+      "check": {
+        "all": [
+          {
+            "field": "escapePrevention",
+            "op": "equals",
+            "value": "YES"
+          },
+          {
+            "field": "effluentManagement",
+            "op": "equals",
+            "value": "YES"
+          }
+        ]
+      },
+      "failReason": {
+        "key": "ELIG_AQUACULTURE_R3_FAIL",
+        "text": {
+          "en": "The installation must prevent escapes and manage its effluent.",
+          "pt": "A instalação deve evitar fugas e gerir os seus efluentes."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_AQUACULTURE_R3_NEXT",
+        "text": {
+          "en": "Put escape prevention and effluent management in place before applying.",
+          "pt": "Implemente a prevenção de fugas e a gestão de efluentes antes de pedir."
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_AQUACULTURE_R4",
+        "text": {
+          "en": "Each site needs its own licence.",
+          "pt": "Cada local requer licença própria."
+        }
+      },
+      "source": {
+        "key": "ELIG_AQUACULTURE_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "waterUseLicenceNo": {
+      "label": {
+        "key": "ELIG_Q_AQUACULTURE_waterUseLicenceNo",
+        "text": {
+          "en": "Water use licence no. (where required)",
+          "pt": "N.º da licença de uso de água (quando exigida)"
+        }
+      },
+      "type": "string"
+    },
+    "escapePrevention": {
+      "label": {
+        "key": "ELIG_Q_AQUACULTURE_escapePrevention",
+        "text": {
+          "en": "Escape prevention measures",
+          "pt": "Medidas de prevenção de fugas"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        },
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        }
+      ]
+    },
+    "effluentManagement": {
+      "label": {
+        "key": "ELIG_Q_AQUACULTURE_effluentManagement",
+        "text": {
+          "en": "Effluent management in place",
+          "pt": "Gestão de efluentes"
+        }
+      },
+      "type": "string",
+      "options": [
+        {
+          "value": "YES",
+          "label": {
+            "text": {
+              "en": "Yes",
+              "pt": "Sim"
+            }
+          }
+        },
+        {
+          "value": "NO",
+          "label": {
+            "text": {
+              "en": "No",
+              "pt": "Não"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "providerCategory",
+      "providerName",
+      "taxId",
+      "yearEstablished",
+      "directorName",
+      "directorQualification",
+      "premisesAddress",
+      "premisesCity",
+      "classrooms",
+      "workshops",
+      "maxTraineesPerYear",
+      "modeOfDelivery",
+      "qualifications",
+      "trainers",
+      "declaration"
+    ],
+    "properties": {
+      "providerCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "trainingcentre",
+                "trainingcentre.agriculture",
+                "trainingcentre.construction",
+                "trainingcentre.hospitality",
+                "trainingcentre.ict",
+                "trainingcentre.industry",
+                "technicalschool",
+                "technicalschool.agriculture",
+                "technicalschool.construction",
+                "technicalschool.hospitality",
+                "technicalschool.ict",
+                "technicalschool.industry",
+                "employer",
+                "employer.agriculture",
+                "employer.construction",
+                "employer.hospitality",
+                "employer.ict",
+                "employer.industry"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "trainingcentre"
+                  },
+                  {
+                    "enum": [
+                      "trainingcentre.agriculture",
+                      "trainingcentre.construction",
+                      "trainingcentre.hospitality",
+                      "trainingcentre.ict",
+                      "trainingcentre.industry"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "technicalschool"
+                  },
+                  {
+                    "enum": [
+                      "technicalschool.agriculture",
+                      "technicalschool.construction",
+                      "technicalschool.hospitality",
+                      "technicalschool.ict",
+                      "technicalschool.industry"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "employer"
+                  },
+                  {
+                    "enum": [
+                      "employer.agriculture",
+                      "employer.construction",
+                      "employer.hospitality",
+                      "employer.ict",
+                      "employer.industry"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "providerName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "taxId": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 30,
+        "pattern": "\\S"
+      },
+      "yearEstablished": {
+        "type": "integer",
+        "minimum": 1000,
+        "maximum": 9999
+      },
+      "directorName": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 100,
+        "pattern": "^[A-Za-zÀ-ÿ'.-][A-Za-zÀ-ÿ' .-]{2,}$"
+      },
+      "directorQualification": {
+        "type": "string",
+        "enum": [
+          "TECHNICAL_DIPLOMA",
+          "BACHELOR",
+          "MASTER_OR_HIGHER",
+          "OTHER"
+        ]
+      },
+      "premisesAddress": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 300,
+        "pattern": "\\S"
+      },
+      "premisesCity": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "classrooms": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200
+      },
+      "workshops": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200
+      },
+      "maxTraineesPerYear": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20000
+      },
+      "modeOfDelivery": {
+        "type": "string",
+        "enum": [
+          "IN_PERSON",
+          "BLENDED"
+        ]
+      },
+      "qualifications": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 50,
+        "items": {
+          "type": "object",
+          "required": [
+            "qualificationTitle",
+            "level",
+            "durationHours",
+            "annualIntake"
+          ],
+          "properties": {
+            "qualificationTitle": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "qualificationCode": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            },
+            "durationHours": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
+            "annualIntake": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        }
+      },
+      "trainers": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 300,
+        "items": {
+          "type": "object",
+          "required": [
+            "trainerName",
+            "highestQualification",
+            "yearsExperience",
+            "accreditedAssessor"
+          ],
+          "properties": {
+            "trainerName": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100,
+              "pattern": "^[A-Za-zÀ-ÿ'.-][A-Za-zÀ-ÿ' .-]{2,}$"
+            },
+            "highestQualification": {
+              "type": "string",
+              "enum": [
+                "VOCATIONAL_CERTIFICATE",
+                "TECHNICAL_DIPLOMA",
+                "BACHELOR",
+                "MASTER_OR_HIGHER"
+              ]
+            },
+            "yearsExperience": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "accreditedAssessor": {
+              "type": "string",
+              "enum": [
+                "YES",
+                "NO"
+              ]
+            },
+            "assessorAccreditationNo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          }
+        }
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "allOf": [
+      {
+        "properties": {
+          "trainers": {
+            "items": {
+              "if": {
+                "required": [
+                  "accreditedAssessor"
+                ],
+                "properties": {
+                  "accreditedAssessor": {
+                    "const": "YES"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "assessorAccreditationNo"
+                ],
+                "properties": {
+                  "assessorAccreditationNo": {
+                    "minLength": 2,
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,877 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "title": "Live animal movement licence",
+    "required": [
+      "movementCategory",
+      "originProvince",
+      "originDistrict",
+      "originPostoAdministrativo",
+      "originPremisesName",
+      "originPremisesType",
+      "destinationProvince",
+      "destinationDistrict",
+      "destinationPostoAdministrativo",
+      "destinationPremisesName",
+      "destinationPremisesType",
+      "movementDate",
+      "arrivalDate",
+      "transportMode",
+      "driverName",
+      "animals",
+      "totalHeadCount",
+      "fromRestrictedZone",
+      "signsOfDisease",
+      "declaration",
+      "movementScope"
+    ],
+    "properties": {
+      "movementCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "breeding",
+                "slaughter",
+                "breeding.cattle",
+                "breeding.pigs",
+                "breeding.smallruminants",
+                "breeding.equines",
+                "breeding.poultry",
+                "breeding.wildlife",
+                "slaughter.cattle",
+                "slaughter.pigs",
+                "slaughter.smallruminants",
+                "slaughter.equines",
+                "slaughter.poultry",
+                "slaughter.wildlife"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "breeding"
+                  },
+                  {
+                    "enum": [
+                      "breeding.cattle",
+                      "breeding.pigs",
+                      "breeding.smallruminants",
+                      "breeding.equines",
+                      "breeding.poultry",
+                      "breeding.wildlife"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "slaughter"
+                  },
+                  {
+                    "enum": [
+                      "slaughter.cattle",
+                      "slaughter.pigs",
+                      "slaughter.smallruminants",
+                      "slaughter.equines",
+                      "slaughter.poultry",
+                      "slaughter.wildlife"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "originProvince": {
+        "type": "string",
+        "enum": [
+          "MAPUTO_CITY",
+          "MAPUTO_PROVINCE",
+          "GAZA",
+          "INHAMBANE",
+          "SOFALA",
+          "MANICA",
+          "TETE",
+          "ZAMBEZIA",
+          "NAMPULA",
+          "CABO_DELGADO",
+          "NIASSA"
+        ]
+      },
+      "originDistrict": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "originPostoAdministrativo": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "originPremisesName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "originPremisesType": {
+        "type": "string",
+        "enum": [
+          "LIVESTOCK_HOLDING",
+          "FAIR_MARKET",
+          "SLAUGHTERHOUSE",
+          "OTHER"
+        ]
+      },
+      "originDuatNumber": {
+        "type": "string",
+        "maxLength": 50
+      },
+      "destinationProvince": {
+        "type": "string",
+        "enum": [
+          "MAPUTO_CITY",
+          "MAPUTO_PROVINCE",
+          "GAZA",
+          "INHAMBANE",
+          "SOFALA",
+          "MANICA",
+          "TETE",
+          "ZAMBEZIA",
+          "NAMPULA",
+          "CABO_DELGADO",
+          "NIASSA"
+        ]
+      },
+      "destinationDistrict": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "destinationPostoAdministrativo": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "destinationPremisesName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "destinationPremisesType": {
+        "type": "string",
+        "enum": [
+          "LIVESTOCK_HOLDING",
+          "FAIR_MARKET",
+          "SLAUGHTERHOUSE",
+          "SMALL_SLAUGHTER_HOUSE",
+          "OTHER"
+        ]
+      },
+      "destinationEstablishmentRegNo": {
+        "type": "string",
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "movementDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "arrivalDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "routeCheckpoints": {
+        "type": "string",
+        "maxLength": 500
+      },
+      "transportMode": {
+        "type": "string",
+        "enum": [
+          "ON_FOOT",
+          "ROAD_VEHICLE",
+          "RAIL",
+          "OTHER"
+        ]
+      },
+      "vehicleRegistration": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]{1,12}$"
+      },
+      "transporterType": {
+        "type": "string",
+        "enum": [
+          "OWN_TRANSPORT",
+          "COMMERCIAL_TRANSPORTER"
+        ]
+      },
+      "transporterRegNo": {
+        "type": "string",
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "driverName": {
+        "type": "string",
+        "pattern": "^[A-Za-zÀ-ÿ'-][A-Za-zÀ-ÿ .'-]{2,}$"
+      },
+      "driverMobile": {
+        "type": "string",
+        "pattern": "^(\\+258)?8[2-7][0-9]{7}$"
+      },
+      "animals": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "species",
+            "headCount",
+            "identificationMethod"
+          ],
+          "properties": {
+            "species": {
+              "type": "string",
+              "enum": [
+                "BOVINE",
+                "PORCINE",
+                "CAPRINE",
+                "OVINE",
+                "HORSE",
+                "DONKEY",
+                "POULTRY",
+                "WILDLIFE"
+              ]
+            },
+            "headCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "identificationMethod": {
+              "type": "string",
+              "enum": [
+                "EAR_TAG",
+                "BRAND",
+                "MICROCHIP",
+                "NONE"
+              ]
+            },
+            "identificationNumbers": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "sex": {
+              "type": "string",
+              "enum": [
+                "MALE",
+                "FEMALE",
+                "MIXED"
+              ]
+            },
+            "ageClass": {
+              "type": "string",
+              "enum": [
+                "YOUNG",
+                "ADULT",
+                "MIXED"
+              ]
+            },
+            "lastVaccinationDate": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "identificationMethod"
+                ],
+                "properties": {
+                  "identificationMethod": {
+                    "enum": [
+                      "EAR_TAG",
+                      "BRAND",
+                      "MICROCHIP"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "identificationNumbers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "totalHeadCount": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000
+      },
+      "fromRestrictedZone": {
+        "type": "string",
+        "enum": [
+          "NO",
+          "YES"
+        ],
+        "description": "If Yes, the application is blocked: animals from a restricted zone cannot be moved. Contact the provincial veterinary services. / Os animais de uma zona com restrição não podem ser movimentados. Contacte os Serviços Provinciais de Veterinária."
+      },
+      "signsOfDisease": {
+        "type": "string",
+        "enum": [
+          "NO",
+          "YES"
+        ],
+        "description": "If Yes, inspection is mandatory before approval. / Se Sim, a inspecção é obrigatória antes da aprovação."
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      },
+      "movementScope": {
+        "type": "string",
+        "enum": [
+          "INTRAPROVINCIAL",
+          "INTERPROVINCIAL"
+        ]
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "slaughter"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "destinationEstablishmentRegNo"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "transportMode"
+          ],
+          "properties": {
+            "transportMode": {
+              "const": "ROAD_VEHICLE"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "vehicleRegistration",
+            "transporterType"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "transporterType"
+          ],
+          "properties": {
+            "transporterType": {
+              "const": "COMMERCIAL_TRANSPORTER"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "transporterRegNo"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "fromRestrictedZone"
+          ],
+          "properties": {
+            "fromRestrictedZone": {
+              "const": "YES"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "fromRestrictedZone": false
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "breeding.cattle"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "BOVINE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "breeding.pigs"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "PORCINE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "breeding.smallruminants"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "CAPRINE",
+                      "OVINE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "breeding.equines"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "HORSE",
+                      "DONKEY"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "breeding.poultry"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "POULTRY"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "breeding.wildlife"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "WILDLIFE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "slaughter.cattle"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "BOVINE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "slaughter.pigs"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "PORCINE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "slaughter.smallruminants"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "CAPRINE",
+                      "OVINE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "slaughter.equines"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "HORSE",
+                      "DONKEY"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "slaughter.poultry"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "POULTRY"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "movementCategory"
+          ],
+          "properties": {
+            "movementCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "slaughter.wildlife"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "animals": {
+              "items": {
+                "properties": {
+                  "species": {
+                    "enum": [
+                      "WILDLIFE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "code": "MZ_HE_PROGRAMME_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_HE_PROGRAMME",
+    "text": {
+      "en": "Higher education programme accreditation: who can apply",
+      "pt": "Acreditação de curso do ensino superior: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "HE_PROGRAMME"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_HEI_LICENCE_institutionLicenceNo",
+        "text": {
+          "en": "The institution holds a valid higher education institution licence (checked with the licence records).",
+          "pt": "A instituição tem uma licença válida de instituição de ensino superior (verificado nos registos de licenças)."
+        }
+      },
+      "source": {
+        "key": "ELIG_HE_PROGRAMME_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      },
+      "record": {
+        "schema": "lnp:HEI_LICENCE",
+        "match": {
+          "certificateNumber": "$.institutionLicenceNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_HEI_LICENCE_institutionLicenceNo_FAIL",
+        "text": {
+          "en": "The institution licence number was not found as an approved, valid higher education licence.",
+          "pt": "O número da licença da instituição não foi encontrado como licença de ensino superior aprovada e válida."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_HEI_LICENCE_institutionLicenceNo_NEXT",
+        "text": {
+          "en": "Check the licence number, or renew the institution licence first.",
+          "pt": "Verifique o número da licença, ou renove primeiro a licença da instituição."
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HE_PROGRAMME_R2",
+        "text": {
+          "en": "The programme has completed a self-evaluation.",
+          "pt": "O curso concluiu uma auto-avaliação."
+        }
+      },
+      "source": {
+        "key": "ELIG_HE_PROGRAMME_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HE_PROGRAMME_R3",
+        "text": {
+          "en": "The programme has graduated at least one cohort, or is a new programme seeking initial accreditation.",
+          "pt": "O curso já graduou pelo menos uma turma, ou é um curso novo que requer acreditação inicial."
+        }
+      },
+      "source": {
+        "key": "ELIG_HE_PROGRAMME_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HE_PROGRAMME_R4",
+        "text": {
+          "en": "Each programme, by degree and campus, needs its own accreditation.",
+          "pt": "Cada curso, por grau e campus, requer acreditação própria."
+        }
+      },
+      "source": {
+        "key": "ELIG_HE_PROGRAMME_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "institutionLicenceNo": {
+      "label": {
+        "key": "ELIG_Q_HE_PROGRAMME_institutionLicenceNo",
+        "text": {
+          "en": "Institution licence no.",
+          "pt": "N.º da licença de funcionamento da instituição"
+        }
+      },
+      "type": "string"
+    }
+  }
+}

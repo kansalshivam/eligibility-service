@@ -1,0 +1,127 @@
+package org.egov.eligibility;
+
+import org.egov.eligibility.engine.RuleSetValidator;
+import org.egov.eligibility.model.Model.AppliesTo;
+import org.egov.eligibility.model.Model.Condition;
+import org.egov.eligibility.model.Model.Finding;
+import org.egov.eligibility.model.Model.RecordCheck;
+import org.egov.eligibility.model.Model.Rule;
+import org.egov.eligibility.model.Model.RuleKind;
+import org.egov.eligibility.model.Model.RuleSet;
+import org.egov.eligibility.model.Model.Text;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class RuleSetValidatorTest {
+
+	private static Text t(String en) {
+		return new Text(null, Map.of("en", en));
+	}
+
+	private static Condition leaf(String f, String op, Object v) {
+		return new Condition(f, op, v, null, null, null);
+	}
+
+	private static RuleSet rs(Rule... rules) {
+		return new RuleSet("C", 1, null, null, new AppliesTo("LNP", "S"), List.of(rules), null);
+	}
+
+	private static List<String> messages(List<Finding> f) {
+		return f.stream().map(x -> x.severity() + " " + x.message()).toList();
+	}
+
+	@Test
+	void aCompleteRuleSetHasNoErrors() {
+		Rule ok = new Rule("A", RuleKind.ANSWER, t("Age"), t("Law X s.1"), null, leaf("age", "greaterThanOrEqual", 18),
+				null, t("Too young"), t("Apply later"), null);
+		assertThat(RuleSetValidator.validate(rs(ok), Set.of("age"))).isEmpty();
+	}
+
+	@Test
+	void rulesMayNotReadTheApplicantsNamePhoneOrEmail() {
+		Rule phone = new Rule("P", RuleKind.ANSWER, t("Has a local number"), t("s"), null,
+				leaf("owner.mobileNumber", "startsWith", "+258"), null, t("r"), t("n"), null);
+		Rule business = new Rule("B", RuleKind.ANSWER, t("Business named"), t("s"), null,
+				leaf("businessName", "isNotEmpty", null), null, t("r"), t("n"), null);
+		var f = RuleSetValidator.validate(rs(phone, business), null);
+		assertThat(messages(f)).anyMatch(m -> m.startsWith("ERROR") && m.contains("owner.mobileNumber"))
+			.noneMatch(m -> m.contains("businessName"));
+	}
+
+	@Test
+	void structuralMistakesAreErrors() {
+		Rule noCheck = new Rule("A", RuleKind.ANSWER, t("x"), t("s"), null, null, null, t("r"), t("n"), null);
+		Rule badRecord = new Rule("B", RuleKind.RECORD, t("x"), t("s"), null, null, new RecordCheck(null, null, null,
+				null), t("r"), t("n"), null);
+		Rule dup = new Rule("A", RuleKind.PERSON, t("x"), t("s"), null, null, null, null, null, null);
+		Rule badBetween = new Rule("C", RuleKind.ANSWER, t("x"), t("s"), null, leaf("n", "between", List.of(1)), null,
+				t("r"), t("n"), null);
+		Rule noLabel = new Rule("D", RuleKind.PERSON, null, t("s"), null, null, null, null, null, null);
+		var f = RuleSetValidator.validate(rs(noCheck, badRecord, dup, badBetween, noLabel), null);
+		assertThat(RuleSetValidator.hasErrors(f)).isTrue();
+		assertThat(messages(f)).anyMatch(m -> m.contains("needs a check"))
+			.anyMatch(m -> m.contains("record.schema"))
+			.anyMatch(m -> m.contains("Duplicate"))
+			.anyMatch(m -> m.contains("exactly two"))
+			.anyMatch(m -> m.contains("no label"));
+	}
+
+	@Test
+	void fieldsNotInTheFormAndDeepNestingAreWarnings() {
+		Condition deep = new Condition(null, null, null, List.of(new Condition(null, null, null, List.of(
+				new Condition(null, null, null, List.of(leaf("a", "isNotEmpty", null)), null, null)), null, null)),
+				null, null);
+		Rule r = new Rule("A", RuleKind.ANSWER, t("x"), t("s"), null, deep, null, t("r"), t("n"), null);
+		Rule r2 = new Rule("B", RuleKind.ANSWER, t("x"), t("s"), null, leaf("typo", "equals", 1), null, t("r"),
+				t("n"), null);
+		var f = RuleSetValidator.validate(rs(r, r2), Set.of("a"));
+		assertThat(RuleSetValidator.hasErrors(f)).isFalse();
+		assertThat(messages(f)).anyMatch(m -> m.startsWith("WARNING") && m.contains("nested"))
+			.anyMatch(m -> m.startsWith("WARNING") && m.contains("'typo' is not in the service's form"));
+	}
+
+	@Test
+	void formFieldsAreReadFromNestedSchemas() {
+		Map<String, Object> schema = Map.of("properties", Map.of(
+				"a", Map.of("type", "string"),
+				"b", Map.of("type", "object", "properties", Map.of("c", Map.of("type", "integer"))),
+				"list", Map.of("type", "array", "items", Map.of("properties", Map.of("d", Map.of())))),
+				"allOf", List.of(Map.of("then", Map.of("properties", Map.of("e", Map.of())))));
+		assertThat(RuleSetValidator.fieldsOf(schema)).contains("a", "b", "b.c", "list", "list.d", "e");
+	}
+	private static Rule answer(String id, Condition check) {
+		return new Rule(id, RuleKind.ANSWER, t("x"), t("s"), null, check, null, t("r"), t("n"), null);
+	}
+
+	private static Condition fnLeaf(String field, String fn, String of, String op, Object value, Condition where) {
+		return new Condition(field, op, value, fn, of, null, where, null, null, null, null, null);
+	}
+
+	@Test
+	void calculatedValuesAndListConditionsAreCheckedToo() {
+		Set<String> form = Set.of("dob", "members", "members.ableToWork", "members.income");
+		Condition every = new Condition(null, null, null, null, null, null, null, null, null, null, null,
+				new org.egov.eligibility.model.Model.ItemCondition("members", leaf("ableToWork", "isFalse", null)));
+		var good = RuleSetValidator.validate(rs(answer("A", fnLeaf("dob", "ageYears", null, "greaterThanOrEqual", 60,
+				null)), answer("B", every), answer("C", fnLeaf("members", "sum", "income", "lessThan", 1000, null))), form);
+		assertThat(good).isEmpty();
+		var bad = RuleSetValidator.validate(rs(
+				answer("D", fnLeaf("dob", "ageInMonths", null, "greaterThan", 1, null)),
+				answer("E", fnLeaf("members", "sum", null, "lessThan", 1000, null)),
+				answer("F", fnLeaf("dob", "ageYears", null, "isEmpty", null, null)),
+				answer("G", fnLeaf("dob", "ageYears", null, "greaterThan", 1, leaf("x", "isTrue", null))),
+				answer("H", new Condition(null, null, null, null, null, null, null, null, null, null,
+						new org.egov.eligibility.model.Model.ItemCondition("members", leaf("canWalk", "isTrue", null)),
+						null))), form);
+		assertThat(messages(bad)).anyMatch(m -> m.startsWith("ERROR") && m.contains("unknown function"))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("needs 'of'"))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("needs a comparison"))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("only works with 'count'"))
+			.anyMatch(m -> m.startsWith("WARNING") && m.contains("'canWalk' is not in the service's form"));
+	}
+}

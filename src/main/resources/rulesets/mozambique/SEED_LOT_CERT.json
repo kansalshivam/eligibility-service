@@ -1,0 +1,192 @@
+{
+  "code": "MZ_SEED_LOT_CERT_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_SEED_LOT_CERT",
+    "text": {
+      "en": "Seed lot certification: who can apply",
+      "pt": "Certificação de lote de sementes: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "SEED_LOT_CERT"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_LOT_CERT_R1",
+        "text": {
+          "en": "The applicant holds a seed producer licence for the crop group.",
+          "pt": "O requerente possui licença de produtor de sementes para o grupo de culturas."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_LOT_CERT_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R1A",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_SEED_OPERATOR_producerLicenceNo",
+        "text": {
+          "en": "The seed producer licence is valid (checked with the licence records).",
+          "pt": "A licença de produtor de sementes é válida (verificado nos registos de licenças)."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_LOT_CERT_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      },
+      "record": {
+        "schema": "lnp:SEED_OPERATOR",
+        "match": {
+          "certificateNumber": "$.producerLicenceNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_SEED_OPERATOR_producerLicenceNo_FAIL",
+        "text": {
+          "en": "The seed producer licence number was not found as an approved, valid licence.",
+          "pt": "O número da licença de produtor de sementes não foi encontrado como licença aprovada e válida."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_SEED_OPERATOR_producerLicenceNo_NEXT",
+        "text": {
+          "en": "Apply for or renew the seed producer licence first.",
+          "pt": "Peça ou renove primeiro a licença de produtor de sementes."
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_LOT_CERT_R2",
+        "text": {
+          "en": "The seed was produced from certified source seed of a registered variety.",
+          "pt": "As sementes foram produzidas a partir de semente-mãe certificada de uma variedade registada."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_LOT_CERT_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R2A",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_SEED_VARIETY_varietyRegistrationNo",
+        "text": {
+          "en": "The variety is registered (checked with the variety registration records).",
+          "pt": "A variedade está registada (verificado nos registos de variedades)."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_LOT_CERT_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      },
+      "record": {
+        "schema": "lnp:SEED_VARIETY",
+        "match": {
+          "certificateNumber": "$.varietyRegistrationNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_SEED_VARIETY_varietyRegistrationNo_FAIL",
+        "text": {
+          "en": "The variety registration number was not found as an approved, valid registration.",
+          "pt": "O número de registo da variedade não foi encontrado como registo aprovado e válido."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_SEED_VARIETY_varietyRegistrationNo_NEXT",
+        "text": {
+          "en": "Check the variety registration number.",
+          "pt": "Verifique o número de registo da variedade."
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_LOT_CERT_R3",
+        "text": {
+          "en": "The production field can be inspected before harvest and the lot sampled after processing.",
+          "pt": "O campo de produção pode ser inspeccionado antes da colheita e o lote amostrado após o processamento."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_LOT_CERT_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_SEED_LOT_CERT_R4",
+        "text": {
+          "en": "One certificate covers one seed lot.",
+          "pt": "Um certificado abrange um lote de sementes."
+        }
+      },
+      "source": {
+        "key": "ELIG_SEED_LOT_CERT_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "producerLicenceNo": {
+      "label": {
+        "key": "ELIG_Q_SEED_LOT_CERT_producerLicenceNo",
+        "text": {
+          "en": "Seed producer licence no.",
+          "pt": "N.º da licença de produtor de sementes"
+        }
+      },
+      "type": "string"
+    },
+    "varietyRegistrationNo": {
+      "label": {
+        "key": "ELIG_Q_SEED_LOT_CERT_varietyRegistrationNo",
+        "text": {
+          "en": "Variety registration no.",
+          "pt": "N.º de registo da variedade"
+        }
+      },
+      "type": "string"
+    }
+  }
+}

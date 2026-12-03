@@ -1,0 +1,198 @@
+{
+  "code": "EXAMPLE_PSSB_IDOSOS_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_EXAMPLE_PSSB",
+    "text": {
+      "en": "Example benefit (Studio): basic social subsidy for older people (PSSB): who can apply",
+      "pt": "Exemplo de benefício (Studio): subsídio social básico para idosos (PSSB): quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "STUDIO",
+    "serviceCode": "EXAMPLE_PSSB_IDOSOS"
+  },
+  "rules": [
+    {
+      "id": "R1_AGE_60_OR_OVER",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_PSSB_R1",
+        "text": {
+          "en": "The applicant is 60 years old or over.",
+          "pt": "O requerente tem 60 anos ou mais."
+        }
+      },
+      "source": {
+        "key": "ELIG_PSSB_SRC1",
+        "text": {
+          "en": "Age rule as publicly reported for INAS's programme. Example for review: confirm with INAS.",
+          "pt": "Regra de idade conforme divulgada publicamente para o programa do INAS. Exemplo para revisão: confirmar com o INAS."
+        }
+      },
+      "check": {
+        "field": "applicantDateOfBirth",
+        "fn": "ageYears",
+        "op": "greaterThanOrEqual",
+        "value": 60
+      },
+      "failReason": {
+        "key": "ELIG_PSSB_R1_FAIL",
+        "text": {
+          "en": "The applicant is under 60.",
+          "pt": "O requerente tem menos de 60 anos."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_PSSB_R1_NEXT",
+        "text": {
+          "en": "Ask the INAS office about other programmes you may qualify for.",
+          "pt": "Pergunte no INAS sobre outros programas a que possa ter direito."
+        }
+      }
+    },
+    {
+      "id": "R2_NO_MEMBER_ABLE_TO_WORK",
+      "kind": "ANSWER",
+      "label": {
+        "key": "ELIG_PSSB_R2",
+        "text": {
+          "en": "No other member of the household is able to work.",
+          "pt": "Nenhum outro membro do agregado familiar é capaz de trabalhar."
+        }
+      },
+      "source": {
+        "key": "ELIG_PSSB_SRC2",
+        "text": {
+          "en": "Household condition as publicly reported for INAS's programme. Example for review: confirm with INAS.",
+          "pt": "Condição do agregado conforme divulgada publicamente para o programa do INAS. Exemplo para revisão: confirmar com o INAS."
+        }
+      },
+      "check": {
+        "everyItem": {
+          "list": "householdMembers",
+          "where": {
+            "field": "ableToWork",
+            "op": "isFalse"
+          }
+        }
+      },
+      "failReason": {
+        "key": "ELIG_PSSB_R2_FAIL",
+        "text": {
+          "en": "Another member of the household is able to work.",
+          "pt": "Outro membro do agregado familiar é capaz de trabalhar."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_PSSB_R2_NEXT",
+        "text": {
+          "en": "If this has changed, update the household details, or ask INAS about other support.",
+          "pt": "Se isto mudou, actualize os dados do agregado, ou pergunte no INAS sobre outro apoio."
+        }
+      }
+    },
+    {
+      "id": "R3_VERIFIED_POOR",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_PSSB_R3",
+        "text": {
+          "en": "The household is verified as poor in the social registry.",
+          "pt": "O agregado familiar está verificado como pobre no registo social."
+        }
+      },
+      "source": {
+        "key": "ELIG_PSSB_SRC3",
+        "text": {
+          "en": "Households verified as poor by INAS, as publicly reported. Example for review: confirm with INAS.",
+          "pt": "Agregados verificados como pobres pelo INAS, conforme divulgado publicamente. Exemplo para revisão: confirmar com o INAS."
+        }
+      },
+      "record": {
+        "schema": "social-registry-poverty-verification",
+        "match": {
+          "householdId": "$.householdRegistryId"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_PSSB_R3_FAIL",
+        "text": {
+          "en": "The household was not found as verified poor in the social registry.",
+          "pt": "O agregado não foi encontrado como verificado pobre no registo social."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_PSSB_R3_NEXT",
+        "text": {
+          "en": "Check the household number, or ask INAS for a household visit.",
+          "pt": "Verifique o número do agregado, ou peça ao INAS uma visita ao agregado."
+        }
+      }
+    },
+    {
+      "id": "R4_COMMUNITY_IDENTIFIED",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_PSSB_R4",
+        "text": {
+          "en": "The household was identified by the community.",
+          "pt": "O agregado familiar foi identificado pela comunidade."
+        }
+      },
+      "source": {
+        "key": "ELIG_PSSB_SRC4",
+        "text": {
+          "en": "Community identification, as publicly reported. Example for review: confirm with INAS.",
+          "pt": "Identificação pela comunidade, conforme divulgado publicamente. Exemplo para revisão: confirmar com o INAS."
+        }
+      }
+    }
+  ],
+  "questions": {
+    "applicantDateOfBirth": {
+      "label": {
+        "text": {
+          "en": "Applicant's date of birth",
+          "pt": "Data de nascimento do requerente"
+        }
+      },
+      "type": "date",
+      "personal": true
+    },
+    "householdMembers": {
+      "label": {
+        "text": {
+          "en": "Other household members: can each one work?",
+          "pt": "Outros membros do agregado: cada um consegue trabalhar?"
+        }
+      },
+      "type": "list",
+      "options": [
+        {
+          "value": "ableToWork",
+          "label": {
+            "text": {
+              "en": "Able to work",
+              "pt": "Capaz de trabalhar"
+            }
+          }
+        }
+      ],
+      "personal": true
+    },
+    "householdRegistryId": {
+      "label": {
+        "text": {
+          "en": "Household number in the social registry",
+          "pt": "Número do agregado no registo social"
+        }
+      },
+      "type": "string",
+      "personal": true
+    }
+  }
+}

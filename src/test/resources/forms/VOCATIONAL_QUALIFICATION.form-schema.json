@@ -1,0 +1,352 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "qualificationCategory",
+      "qualificationTitle",
+      "qualificationCode",
+      "level",
+      "trainingProvider",
+      "providerAccreditationNo",
+      "learnerNumber",
+      "startDate",
+      "completionDate",
+      "modeOfDelivery",
+      "units",
+      "declaration"
+    ],
+    "properties": {
+      "qualificationCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "agriculture",
+                "agriculture.foundation",
+                "agriculture.technician",
+                "agriculture.higher",
+                "construction",
+                "construction.foundation",
+                "construction.technician",
+                "construction.higher",
+                "hospitality",
+                "hospitality.foundation",
+                "hospitality.technician",
+                "hospitality.higher",
+                "ict",
+                "ict.foundation",
+                "ict.technician",
+                "ict.higher",
+                "industry",
+                "industry.foundation",
+                "industry.technician",
+                "industry.higher"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "agriculture"
+                  },
+                  {
+                    "enum": [
+                      "agriculture.foundation",
+                      "agriculture.technician",
+                      "agriculture.higher"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "construction"
+                  },
+                  {
+                    "enum": [
+                      "construction.foundation",
+                      "construction.technician",
+                      "construction.higher"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "hospitality"
+                  },
+                  {
+                    "enum": [
+                      "hospitality.foundation",
+                      "hospitality.technician",
+                      "hospitality.higher"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "ict"
+                  },
+                  {
+                    "enum": [
+                      "ict.foundation",
+                      "ict.technician",
+                      "ict.higher"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "industry"
+                  },
+                  {
+                    "enum": [
+                      "industry.foundation",
+                      "industry.technician",
+                      "industry.higher"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "qualificationTitle": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "qualificationCode": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "level": {
+        "type": "string",
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ]
+      },
+      "trainingProvider": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "providerAccreditationNo": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "learnerNumber": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "startDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "completionDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "modeOfDelivery": {
+        "type": "string",
+        "enum": [
+          "IN_PERSON",
+          "BLENDED",
+          "WORKPLACE"
+        ]
+      },
+      "units": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "required": [
+            "unitCode",
+            "unitTitle",
+            "credits",
+            "assessorAccreditationNo"
+          ],
+          "properties": {
+            "unitCode": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 50,
+              "pattern": "\\S"
+            },
+            "unitTitle": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "credits": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000
+            },
+            "assessorAccreditationNo": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 50,
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "qualificationCategory"
+          ],
+          "properties": {
+            "qualificationCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "enum": [
+                      "agriculture.foundation",
+                      "construction.foundation",
+                      "hospitality.foundation",
+                      "ict.foundation",
+                      "industry.foundation"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "level"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "1",
+                "2"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "qualificationCategory"
+          ],
+          "properties": {
+            "qualificationCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "enum": [
+                      "agriculture.technician",
+                      "construction.technician",
+                      "hospitality.technician",
+                      "ict.technician",
+                      "industry.technician"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "level"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "3"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "qualificationCategory"
+          ],
+          "properties": {
+            "qualificationCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "enum": [
+                      "agriculture.higher",
+                      "construction.higher",
+                      "hospitality.higher",
+                      "ict.higher",
+                      "industry.higher"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "level"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "4",
+                "5"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

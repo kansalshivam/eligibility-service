@@ -1,0 +1,257 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "title": "Fertiliser technical licence / Licença técnica de fertilizantes",
+    "required": [
+      "consignmentCategory",
+      "operatorLicenceNo",
+      "countryOfOrigin",
+      "countryOfDestination",
+      "expectedDate",
+      "transportMode",
+      "products",
+      "totalQuantityTonnes",
+      "declaration"
+    ],
+    "properties": {
+      "consignmentCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "import",
+                "import.mineral",
+                "import.organic",
+                "import.organomineral",
+                "import.biofertiliser",
+                "import.soilamendment",
+                "export",
+                "export.mineral",
+                "export.organic",
+                "export.organomineral",
+                "export.biofertiliser",
+                "export.soilamendment",
+                "transit",
+                "transit.mineral",
+                "transit.organic",
+                "transit.organomineral",
+                "transit.biofertiliser",
+                "transit.soilamendment"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "import"
+                  },
+                  {
+                    "enum": [
+                      "import.mineral",
+                      "import.organic",
+                      "import.organomineral",
+                      "import.biofertiliser",
+                      "import.soilamendment"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "export"
+                  },
+                  {
+                    "enum": [
+                      "export.mineral",
+                      "export.organic",
+                      "export.organomineral",
+                      "export.biofertiliser",
+                      "export.soilamendment"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "transit"
+                  },
+                  {
+                    "enum": [
+                      "transit.mineral",
+                      "transit.organic",
+                      "transit.organomineral",
+                      "transit.biofertiliser",
+                      "transit.soilamendment"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "operatorLicenceNo": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "countryOfOrigin": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "countryOfDestination": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "pointOfEntry": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "pointOfExit": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "expectedDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "transportMode": {
+        "type": "string",
+        "enum": [
+          "SEA",
+          "ROAD",
+          "RAIL"
+        ]
+      },
+      "products": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "productRegistrationNo",
+            "tradeName",
+            "quantity",
+            "packagingType"
+          ],
+          "properties": {
+            "productRegistrationNo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50,
+              "pattern": "\\S"
+            },
+            "tradeName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "quantity": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "packagingType": {
+              "type": "string",
+              "enum": [
+                "WOVEN_POLYPROPYLENE_BAG",
+                "PAPER_BAG",
+                "BOTTLE_JERRYCAN",
+                "BULK",
+                "OTHER"
+              ]
+            }
+          }
+        }
+      },
+      "totalQuantityTonnes": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "consignmentCategory"
+          ],
+          "properties": {
+            "consignmentCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "enum": [
+                      "import",
+                      "transit"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "pointOfEntry"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "consignmentCategory"
+          ],
+          "properties": {
+            "consignmentCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "enum": [
+                      "export",
+                      "transit"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "pointOfExit"
+          ]
+        }
+      }
+    ]
+  }
+}

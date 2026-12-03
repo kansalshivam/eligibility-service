@@ -1,0 +1,590 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "schoolCategory",
+      "applicationType",
+      "institutionName",
+      "taxId",
+      "proposedStartDate",
+      "shifts",
+      "maxCapacity",
+      "languageOfInstruction",
+      "curriculum",
+      "premisesCity",
+      "premisesAddress",
+      "premisesTenure",
+      "totalSiteAreaM2",
+      "classrooms",
+      "separateToilets",
+      "drinkingWater",
+      "outdoorRecreation",
+      "accessible",
+      "fireExtinguishers",
+      "directorName",
+      "directorQualification",
+      "teachers",
+      "feeSchedule",
+      "mainFundingSource",
+      "initialInvestment",
+      "declaration"
+    ],
+    "properties": {
+      "schoolCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "preschool",
+                "preschool.creche",
+                "preschool.kindergarten",
+                "general",
+                "general.primary",
+                "general.secondary",
+                "general.primaryandsecondary",
+                "adult",
+                "adult.literacy",
+                "adult.general",
+                "vocational",
+                "vocational.arts",
+                "vocational.trades",
+                "foreigncurriculum",
+                "foreigncurriculum.primary",
+                "foreigncurriculum.secondary",
+                "foreigncurriculum.primaryandsecondary",
+                "language",
+                "language.national",
+                "language.foreign"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "preschool"
+                  },
+                  {
+                    "enum": [
+                      "preschool.creche",
+                      "preschool.kindergarten"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "general"
+                  },
+                  {
+                    "enum": [
+                      "general.primary",
+                      "general.secondary",
+                      "general.primaryandsecondary"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "adult"
+                  },
+                  {
+                    "enum": [
+                      "adult.literacy",
+                      "adult.general"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "vocational"
+                  },
+                  {
+                    "enum": [
+                      "vocational.arts",
+                      "vocational.trades"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "foreigncurriculum"
+                  },
+                  {
+                    "enum": [
+                      "foreigncurriculum.primary",
+                      "foreigncurriculum.secondary",
+                      "foreigncurriculum.primaryandsecondary"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "language"
+                  },
+                  {
+                    "enum": [
+                      "language.national",
+                      "language.foreign"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "applicationType": {
+        "type": "string",
+        "enum": [
+          "NEW_INSTITUTION",
+          "NEW_CAMPUS"
+        ]
+      },
+      "existingLicenceNumber": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "institutionName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "taxId": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 30,
+        "pattern": "\\S"
+      },
+      "proposedStartDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "shifts": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "enum": [
+            "MORNING",
+            "AFTERNOON",
+            "EVENING"
+          ]
+        }
+      },
+      "maxCapacity": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      "languageOfInstruction": {
+        "type": "string",
+        "enum": [
+          "PORTUGUESE",
+          "ENGLISH",
+          "FRENCH",
+          "OTHER"
+        ]
+      },
+      "curriculum": {
+        "type": "string",
+        "enum": [
+          "NATIONAL_CURRICULUM",
+          "FOREIGN_CURRICULUM"
+        ]
+      },
+      "foreignCurriculumName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "countryOfOrigin": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "accreditingAuthority": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 150,
+        "pattern": "\\S"
+      },
+      "accreditationReference": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "mandatoryNationalSubjects": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 1000,
+        "pattern": "\\S"
+      },
+      "premisesCity": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "premisesAddress": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 300,
+        "pattern": "\\S"
+      },
+      "premisesTenure": {
+        "type": "string",
+        "enum": [
+          "OWNED",
+          "LEASED"
+        ]
+      },
+      "totalSiteAreaM2": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 10000000
+      },
+      "classrooms": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200
+      },
+      "separateToilets": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "drinkingWater": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "outdoorRecreation": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "accessible": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "fireExtinguishers": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "directorName": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 100,
+        "pattern": "^[A-Za-zÀ-ÿ'.-][A-Za-zÀ-ÿ' .-]{2,}$"
+      },
+      "directorQualification": {
+        "type": "string",
+        "enum": [
+          "TEACHER_TRAINING",
+          "BACHELOR",
+          "MASTER_OR_HIGHER",
+          "OTHER"
+        ]
+      },
+      "nonTeachingStaff": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 500
+      },
+      "teachers": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 200,
+        "items": {
+          "type": "object",
+          "required": [
+            "teacherName",
+            "subjectOrLevel",
+            "qualification"
+          ],
+          "properties": {
+            "teacherName": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100,
+              "pattern": "^[A-Za-zÀ-ÿ'.-][A-Za-zÀ-ÿ' .-]{2,}$"
+            },
+            "subjectOrLevel": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "qualification": {
+              "type": "string",
+              "enum": [
+                "TEACHER_TRAINING",
+                "BACHELOR",
+                "MASTER_OR_HIGHER",
+                "OTHER"
+              ]
+            }
+          }
+        }
+      },
+      "feeSchedule": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 50,
+        "items": {
+          "type": "object",
+          "required": [
+            "levelOrClass",
+            "enrolmentFee",
+            "monthlyTuition"
+          ],
+          "properties": {
+            "levelOrClass": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50,
+              "pattern": "\\S"
+            },
+            "enrolmentFee": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "monthlyTuition": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "otherAnnualCharges": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000000
+            }
+          }
+        }
+      },
+      "mainFundingSource": {
+        "type": "string",
+        "enum": [
+          "OWN_FUNDS",
+          "BANK_LOAN",
+          "INVESTORS",
+          "DONATIONS",
+          "OTHER"
+        ]
+      },
+      "initialInvestment": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100000000000
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "applicationType"
+          ],
+          "properties": {
+            "applicationType": {
+              "const": "NEW_CAMPUS"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "existingLicenceNumber"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "curriculum"
+          ],
+          "properties": {
+            "curriculum": {
+              "const": "FOREIGN_CURRICULUM"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "foreignCurriculumName"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "curriculum"
+          ],
+          "properties": {
+            "curriculum": {
+              "const": "FOREIGN_CURRICULUM"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "countryOfOrigin"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "curriculum"
+          ],
+          "properties": {
+            "curriculum": {
+              "const": "FOREIGN_CURRICULUM"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "accreditingAuthority"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "curriculum"
+          ],
+          "properties": {
+            "curriculum": {
+              "const": "FOREIGN_CURRICULUM"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "accreditationReference"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "curriculum"
+          ],
+          "properties": {
+            "curriculum": {
+              "const": "FOREIGN_CURRICULUM"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "mandatoryNationalSubjects"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "curriculum"
+          ],
+          "properties": {
+            "curriculum": {
+              "const": "FOREIGN_CURRICULUM"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "schoolCategory"
+          ],
+          "properties": {
+            "schoolCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "foreigncurriculum"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "schoolCategory"
+          ],
+          "properties": {
+            "schoolCategory": {
+              "required": [
+                "selected"
+              ],
+              "properties": {
+                "selected": {
+                  "contains": {
+                    "const": "foreigncurriculum"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "curriculum"
+          ],
+          "properties": {
+            "curriculum": {
+              "const": "FOREIGN_CURRICULUM"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

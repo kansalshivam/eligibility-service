@@ -1,0 +1,11 @@
+
+global:
+  mode: prod
+  containerRegistry: egovio
+  domain: eligibility-test.local   # on test-lts the environment file sets global.domain
+extraEnv:
+  app: |
+    - name: ELIGIBILITY_STORE
+      value: "file"
+    - name: REGISTRY_MODE
+      value: "standin"

@@ -1,0 +1,142 @@
+{
+  "code": "MZ_VOCATIONAL_QUALIFICATION_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_VOCATIONAL_QUALIFICATION",
+    "text": {
+      "en": "Vocational qualification certificate: who can apply",
+      "pt": "Certificado de qualificação profissional: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "VOCATIONAL_QUALIFICATION"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_R1",
+        "text": {
+          "en": "The learner completed the qualification with an accredited training provider.",
+          "pt": "O formando concluiu a qualificação numa instituição acreditada."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      }
+    },
+    {
+      "id": "R1A",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_TRAINING_PROVIDER_providerAccreditationNo",
+        "text": {
+          "en": "The accreditation of the training provider is valid (checked with the accreditation records).",
+          "pt": "A acreditação do formador é válida (verificado nos registos de acreditação)."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      },
+      "record": {
+        "schema": "lnp:TRAINING_PROVIDER",
+        "match": {
+          "certificateNumber": "$.providerAccreditationNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_TRAINING_PROVIDER_providerAccreditationNo_FAIL",
+        "text": {
+          "en": "The provider accreditation number was not found as an approved, valid accreditation.",
+          "pt": "O número de acreditação do formador não foi encontrado como acreditação aprovada e válida."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_TRAINING_PROVIDER_providerAccreditationNo_NEXT",
+        "text": {
+          "en": "Check the accreditation number of the training provider.",
+          "pt": "Verifique o número de acreditação do formador."
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_R2",
+        "text": {
+          "en": "All units were assessed by accredited assessors and the result verified.",
+          "pt": "Todas as unidades foram avaliadas por avaliadores acreditados e o resultado verificado."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_R3",
+        "text": {
+          "en": "The learner's identity matches the training provider's records.",
+          "pt": "A identidade do formando corresponde aos registos da instituição."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_R4",
+        "text": {
+          "en": "One certificate is issued per qualification.",
+          "pt": "É emitido um certificado por qualificação."
+        }
+      },
+      "source": {
+        "key": "ELIG_VOCATIONAL_QUALIFICATION_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "providerAccreditationNo": {
+      "label": {
+        "key": "ELIG_Q_VOCATIONAL_QUALIFICATION_providerAccreditationNo",
+        "text": {
+          "en": "Provider accreditation no.",
+          "pt": "N.º de acreditação da instituição"
+        }
+      },
+      "type": "string"
+    }
+  }
+}

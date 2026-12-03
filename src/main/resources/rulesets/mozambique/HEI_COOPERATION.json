@@ -1,0 +1,124 @@
+{
+  "code": "MZ_HEI_COOPERATION_ELIGIBILITY",
+  "version": 1,
+  "tenantId": "*",
+  "name": {
+    "key": "ELIG_MZ_HEI_COOPERATION",
+    "text": {
+      "en": "Higher education cooperation approval: who can apply",
+      "pt": "Aprovação de cooperação interinstitucional: quem pode pedir"
+    }
+  },
+  "appliesTo": {
+    "product": "LNP",
+    "serviceCode": "HEI_COOPERATION"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "RECORD",
+      "label": {
+        "key": "ELIG_LIC_HEI_LICENCE_institutionLicenceNo",
+        "text": {
+          "en": "The institution holds a valid higher education institution licence (checked with the licence records).",
+          "pt": "A instituição tem uma licença válida de instituição de ensino superior (verificado nos registos de licenças)."
+        }
+      },
+      "source": {
+        "key": "ELIG_HEI_COOPERATION_SRC1",
+        "text": {
+          "en": "Licence type eligibility line 1",
+          "pt": "Critério de elegibilidade 1"
+        }
+      },
+      "record": {
+        "schema": "lnp:HEI_LICENCE",
+        "match": {
+          "certificateNumber": "$.institutionLicenceNo"
+        },
+        "activeOn": "$today",
+        "require": "EXISTS"
+      },
+      "failReason": {
+        "key": "ELIG_LIC_HEI_LICENCE_institutionLicenceNo_FAIL",
+        "text": {
+          "en": "The institution licence number was not found as an approved, valid higher education licence.",
+          "pt": "O número da licença da instituição não foi encontrado como licença de ensino superior aprovada e válida."
+        }
+      },
+      "nextStep": {
+        "key": "ELIG_LIC_HEI_LICENCE_institutionLicenceNo_NEXT",
+        "text": {
+          "en": "Check the licence number, or renew the institution licence first.",
+          "pt": "Verifique o número da licença, ou renove primeiro a licença da instituição."
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HEI_COOPERATION_R2",
+        "text": {
+          "en": "The partner institution is recognised in its own country.",
+          "pt": "A instituição parceira é reconhecida no seu país."
+        }
+      },
+      "source": {
+        "key": "ELIG_HEI_COOPERATION_SRC2",
+        "text": {
+          "en": "Licence type eligibility line 2",
+          "pt": "Critério de elegibilidade 2"
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HEI_COOPERATION_R3",
+        "text": {
+          "en": "A joint programme is accredited, or accreditation has been requested.",
+          "pt": "Um curso conjunto está acreditado, ou a acreditação foi requerida."
+        }
+      },
+      "source": {
+        "key": "ELIG_HEI_COOPERATION_SRC3",
+        "text": {
+          "en": "Licence type eligibility line 3",
+          "pt": "Critério de elegibilidade 3"
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "kind": "PERSON",
+      "label": {
+        "key": "ELIG_HEI_COOPERATION_R4",
+        "text": {
+          "en": "Each agreement needs its own approval.",
+          "pt": "Cada acordo requer aprovação própria."
+        }
+      },
+      "source": {
+        "key": "ELIG_HEI_COOPERATION_SRC4",
+        "text": {
+          "en": "Licence type eligibility line 4",
+          "pt": "Critério de elegibilidade 4"
+        }
+      }
+    }
+  ],
+  "questions": {
+    "institutionLicenceNo": {
+      "label": {
+        "key": "ELIG_Q_HEI_COOPERATION_institutionLicenceNo",
+        "text": {
+          "en": "Applicant institution licence no.",
+          "pt": "N.º do alvará da instituição requerente"
+        }
+      },
+      "type": "string"
+    }
+  }
+}

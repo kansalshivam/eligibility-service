@@ -1,0 +1,271 @@
+{
+  "_about": "MDMS v2 schema for eligibility rule sets. Create with POST /mdms-v2/v1/schema (body {\"SchemaDefinition\": <this without _about>}, headers X-Tenant-ID, X-Client-ID, X-User-ID). Records: POST /mdms-v2/v2 with schemaCode Eligibility.RuleSet. uniqueIdentifier is derived by mdms-v2 from x-unique (code + version).",
+  "code": "Eligibility.RuleSet",
+  "description": "Eligibility rule set for one service (LnP licence type or DIGIT Studio service), one version per record",
+  "isActive": true,
+  "definition": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "title": "Eligibility rule set",
+    "required": [
+      "code",
+      "version",
+      "appliesTo",
+      "rules"
+    ],
+    "x-unique": [
+      "code",
+      "version"
+    ],
+    "properties": {
+      "code": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 128
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "tenantId": {
+        "type": "string"
+      },
+      "name": {
+        "$ref": "#/definitions/text"
+      },
+      "appliesTo": {
+        "type": "object",
+        "required": [
+          "serviceCode"
+        ],
+        "properties": {
+          "product": {
+            "type": "string",
+            "enum": [
+              "LNP",
+              "STUDIO"
+            ]
+          },
+          "serviceCode": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "questions": {
+        "type": "object",
+        "description": "Optional: how to ask for each answer the rules use (question text and options from the service's form)",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "$ref": "#/definitions/text"
+            },
+            "type": {
+              "type": "string"
+            },
+            "personal": {
+              "type": "boolean",
+              "description": "True when the answer is about the person (for example a date of birth). Callers that strip personal data use this to decide what to pass in."
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {},
+                  "label": {
+                    "$ref": "#/definitions/text"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "rules": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "label"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "ANSWER",
+                "RECORD",
+                "PERSON"
+              ]
+            },
+            "label": {
+              "$ref": "#/definitions/text"
+            },
+            "source": {
+              "$ref": "#/definitions/text"
+            },
+            "when": {
+              "$ref": "#/definitions/condition"
+            },
+            "check": {
+              "$ref": "#/definitions/condition"
+            },
+            "record": {
+              "type": "object",
+              "required": [
+                "schema",
+                "match"
+              ],
+              "properties": {
+                "schema": {
+                  "type": "string"
+                },
+                "match": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^\\$\\."
+                  }
+                },
+                "activeOn": {
+                  "type": "string"
+                },
+                "require": {
+                  "type": "string",
+                  "enum": [
+                    "EXISTS",
+                    "NOT_EXISTS"
+                  ]
+                }
+              }
+            },
+            "failReason": {
+              "$ref": "#/definitions/text"
+            },
+            "nextStep": {
+              "$ref": "#/definitions/text"
+            },
+            "onFail": {
+              "type": "string",
+              "enum": [
+                "NOT_ELIGIBLE",
+                "NEEDS_CHECK"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "definitions": {
+      "text": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "text": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "condition": {
+        "type": "object",
+        "description": "A leaf (field, op, value; optionally fn) or a group (exactly one of all, any, not, anyItem, everyItem).",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "notEquals",
+              "greaterThan",
+              "greaterThanOrEqual",
+              "lessThan",
+              "lessThanOrEqual",
+              "between",
+              "in",
+              "notIn",
+              "contains",
+              "isEmpty",
+              "isNotEmpty",
+              "isTrue",
+              "isFalse"
+            ]
+          },
+          "value": {},
+          "fn": {
+            "type": "string",
+            "enum": [
+              "ageYears",
+              "daysSince",
+              "daysUntil",
+              "count",
+              "sum"
+            ],
+            "description": "Compute the value first: whole years or days from a date, or count/sum over a list"
+          },
+          "of": {
+            "type": "string",
+            "description": "For sum: the item field to add up"
+          },
+          "asOf": {
+            "type": "string",
+            "description": "For ageYears/daysSince/daysUntil: $today (default) or $.answerField"
+          },
+          "where": {
+            "$ref": "#/definitions/condition",
+            "description": "For count: count only items matching this"
+          },
+          "all": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/condition"
+            }
+          },
+          "any": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/condition"
+            }
+          },
+          "not": {
+            "$ref": "#/definitions/condition"
+          },
+          "anyItem": {
+            "$ref": "#/definitions/itemCondition"
+          },
+          "everyItem": {
+            "$ref": "#/definitions/itemCondition"
+          }
+        }
+      },
+      "itemCondition": {
+        "type": "object",
+        "required": [
+          "list",
+          "where"
+        ],
+        "properties": {
+          "list": {
+            "type": "string"
+          },
+          "where": {
+            "$ref": "#/definitions/condition"
+          }
+        }
+      }
+    }
+  }
+}

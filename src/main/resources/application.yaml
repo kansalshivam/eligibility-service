@@ -1,0 +1,46 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: ${CONTEXT_PATH:/eligibility}
+
+spring:
+  application:
+    name: eligibility-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+eligibility:
+  block-version: "@project.version@"
+  # file: rule sets from JSON files (local runs). mdms: from MDMS v2, schema Eligibility.RuleSet (DIGIT).
+  store: ${ELIGIBILITY_STORE:file}
+  rule-set-locations:
+    - classpath:rulesets/
+  # Folder where the rule editor saves published rule sets (file store only). Empty: publishing is off.
+  publish-dir: ${ELIGIBILITY_PUBLISH_DIR:}
+  ui:
+    # Origins allowed to show the block's screens in a frame (for example the Studio app), comma-separated.
+    allowed-host-origins: ${UI_ALLOWED_HOST_ORIGINS:}
+  mdms:
+    base-url: ${MDMS_SERVICE_HOST:http://mdms-v2.egov:8080}
+    client-id: ${MDMS_CLIENT_ID:eligibility-service}
+    user-id: ${MDMS_USER_ID:eligibility-service}
+    timeout: ${MDMS_TIMEOUT:5s}
+  registry:
+    # standin: in-memory records from standin-file (local runs and tests only). digit: the DIGIT 3.0 Registry.
+    mode: ${REGISTRY_MODE:standin}
+    base-url: ${REGISTRY_SERVICE_HOST:http://registry.egov:8080}
+    # LnP's certificate service, asked about licences it issued (rule record.schema "lnp:<TYPE>").
+    lnp-base-url: ${LNP_SERVICE_HOST:http://license-certificate.egov:8080}
+    timeout: ${REGISTRY_TIMEOUT:3s}
+    # Total time all register and licence look-ups of ONE check may take together. Technical, not policy: keep it
+    # well under the host's time limit for the plug-in call. Past it, the rest answer "an officer checks".
+    lookup-budget: ${LOOKUP_BUDGET:2500ms}
+    standin-file: ${REGISTRY_STANDIN_FILE:classpath:standin-registry.json}

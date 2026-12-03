@@ -1,0 +1,299 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "title": "Pesticide product registration",
+    "required": [
+      "productCategory",
+      "formulationCode",
+      "tradeName",
+      "hazardClass",
+      "intendedUses",
+      "origin",
+      "manufacturerName",
+      "manufacturerAddress",
+      "activeIngredients",
+      "packSizes",
+      "containerType",
+      "labelIncludesPortuguese",
+      "labelShowsHazardPictograms",
+      "shelfLifeMonths",
+      "declaration"
+    ],
+    "properties": {
+      "productCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "insecticide",
+                "herbicide",
+                "fungicide",
+                "acaricide",
+                "rodenticide",
+                "nematicide",
+                "insecticide.liquid",
+                "insecticide.solid",
+                "herbicide.liquid",
+                "herbicide.solid",
+                "fungicide.liquid",
+                "fungicide.solid",
+                "acaricide.liquid",
+                "acaricide.solid",
+                "rodenticide.liquid",
+                "rodenticide.solid",
+                "nematicide.liquid",
+                "nematicide.solid"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "insecticide"
+                  },
+                  {
+                    "enum": [
+                      "insecticide.liquid",
+                      "insecticide.solid"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "herbicide"
+                  },
+                  {
+                    "enum": [
+                      "herbicide.liquid",
+                      "herbicide.solid"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "fungicide"
+                  },
+                  {
+                    "enum": [
+                      "fungicide.liquid",
+                      "fungicide.solid"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "acaricide"
+                  },
+                  {
+                    "enum": [
+                      "acaricide.liquid",
+                      "acaricide.solid"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "rodenticide"
+                  },
+                  {
+                    "enum": [
+                      "rodenticide.liquid",
+                      "rodenticide.solid"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "nematicide"
+                  },
+                  {
+                    "enum": [
+                      "nematicide.liquid",
+                      "nematicide.solid"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "formulationCode": {
+        "type": "string",
+        "enum": [
+          "EC",
+          "SC",
+          "SL",
+          "EW",
+          "WP",
+          "WG",
+          "GR",
+          "RB",
+          "DP",
+          "OTHER"
+        ]
+      },
+      "tradeName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "hazardClass": {
+        "type": "string",
+        "enum": [
+          "IA",
+          "IB",
+          "II",
+          "III",
+          "U"
+        ]
+      },
+      "intendedUses": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 1000,
+        "pattern": "\\S"
+      },
+      "origin": {
+        "type": "string",
+        "enum": [
+          "LOCAL",
+          "IMPORTED"
+        ]
+      },
+      "countryOfManufacture": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "manufacturerName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "manufacturerAddress": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 300,
+        "pattern": "\\S"
+      },
+      "activeIngredients": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "activeIngredient",
+            "concentration",
+            "concentrationUnit"
+          ],
+          "properties": {
+            "activeIngredient": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "casNumber": {
+              "type": "string",
+              "pattern": "^[0-9]{2,7}-[0-9]{2}-[0-9]$"
+            },
+            "concentration": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "concentrationUnit": {
+              "type": "string",
+              "enum": [
+                "G_PER_L",
+                "G_PER_KG",
+                "PERCENT_W_W"
+              ]
+            }
+          }
+        }
+      },
+      "packSizes": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "containerType": {
+        "type": "string",
+        "enum": [
+          "BOTTLE",
+          "JERRYCAN",
+          "DRUM",
+          "BAG",
+          "SACHET",
+          "OTHER"
+        ]
+      },
+      "labelIncludesPortuguese": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "labelShowsHazardPictograms": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "shelfLifeMonths": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 120
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "origin"
+          ],
+          "properties": {
+            "origin": {
+              "const": "IMPORTED"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "countryOfManufacture"
+          ]
+        }
+      }
+    ]
+  }
+}

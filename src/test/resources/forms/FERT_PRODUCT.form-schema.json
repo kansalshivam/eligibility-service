@@ -1,0 +1,312 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "title": "Fertiliser product registration",
+    "required": [
+      "productCategory",
+      "tradeName",
+      "physicalForm",
+      "intendedCrops",
+      "origin",
+      "manufacturerName",
+      "manufacturerAddress",
+      "registrantLicenceNumber",
+      "guaranteedAnalysis",
+      "packSizes",
+      "packagingType",
+      "labelIncludesPortuguese",
+      "declaration"
+    ],
+    "properties": {
+      "productCategory": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "mineral",
+                "mineral.straight",
+                "mineral.compound",
+                "mineral.micronutrient",
+                "organic",
+                "organic.compost",
+                "organic.manure",
+                "organic.other",
+                "organomineral",
+                "organomineral.solid",
+                "organomineral.liquid",
+                "biofertiliser",
+                "biofertiliser.nitrogenfixing",
+                "biofertiliser.solubilising",
+                "biofertiliser.mycorrhizae",
+                "soilamendment",
+                "soilamendment.lime",
+                "soilamendment.gypsum",
+                "soilamendment.conditioner"
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "prefixItems": [
+                  {
+                    "const": "mineral"
+                  },
+                  {
+                    "enum": [
+                      "mineral.straight",
+                      "mineral.compound",
+                      "mineral.micronutrient"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "organic"
+                  },
+                  {
+                    "enum": [
+                      "organic.compost",
+                      "organic.manure",
+                      "organic.other"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "organomineral"
+                  },
+                  {
+                    "enum": [
+                      "organomineral.solid",
+                      "organomineral.liquid"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "biofertiliser"
+                  },
+                  {
+                    "enum": [
+                      "biofertiliser.nitrogenfixing",
+                      "biofertiliser.solubilising",
+                      "biofertiliser.mycorrhizae"
+                    ]
+                  }
+                ]
+              },
+              {
+                "prefixItems": [
+                  {
+                    "const": "soilamendment"
+                  },
+                  {
+                    "enum": [
+                      "soilamendment.lime",
+                      "soilamendment.gypsum",
+                      "soilamendment.conditioner"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "tradeName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "physicalForm": {
+        "type": "string",
+        "enum": [
+          "GRANULAR",
+          "POWDER",
+          "LIQUID",
+          "OTHER"
+        ]
+      },
+      "intendedCrops": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "enum": [
+            "CEREALS",
+            "LEGUMES",
+            "VEGETABLES",
+            "FRUIT",
+            "CASH_CROPS",
+            "OTHER"
+          ]
+        }
+      },
+      "origin": {
+        "type": "string",
+        "enum": [
+          "LOCAL",
+          "IMPORTED"
+        ]
+      },
+      "countryOfManufacture": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "pattern": "\\S"
+      },
+      "manufacturerName": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "manufacturerAddress": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 300,
+        "pattern": "\\S"
+      },
+      "registrantLicenceNumber": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 50,
+        "pattern": "\\S"
+      },
+      "guaranteedAnalysis": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "nutrient",
+            "guaranteedContent"
+          ],
+          "properties": {
+            "nutrient": {
+              "type": "string",
+              "enum": [
+                "N",
+                "P2O5",
+                "K2O",
+                "CA",
+                "MG",
+                "S",
+                "ZN",
+                "B",
+                "CU",
+                "FE",
+                "MN",
+                "MO",
+                "ORGANIC_MATTER",
+                "OTHER"
+              ]
+            },
+            "guaranteedContent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "contaminants": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "contaminant",
+            "maximumContent"
+          ],
+          "properties": {
+            "contaminant": {
+              "type": "string",
+              "enum": [
+                "CADMIUM",
+                "LEAD",
+                "ARSENIC",
+                "MERCURY",
+                "OTHER"
+              ]
+            },
+            "maximumContent": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "packSizes": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "packagingType": {
+        "type": "string",
+        "enum": [
+          "WOVEN_PP_BAG",
+          "PAPER_BAG",
+          "BOTTLE_JERRYCAN",
+          "BULK",
+          "OTHER"
+        ]
+      },
+      "labelIncludesPortuguese": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "shelfLifeMonths": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 120
+      },
+      "storageInstructions": {
+        "type": "string",
+        "maxLength": 500
+      },
+      "declaration": {
+        "type": "boolean",
+        "const": true
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "origin"
+          ],
+          "properties": {
+            "origin": {
+              "const": "IMPORTED"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "countryOfManufacture"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+# Same pattern as charts/digit3/studio/studio-calculator-service (a thin chart on the DIGIT 3.0 common chart).
+labels:
+  app: "eligibility-service"
+  group: "rainmaker"
+
+namespace: egov
+
+ingress:
+  namespace: egov
+  enabled: true
+  gateway: true
+  context: "eligibility"
+
+image:
+  repository: "eligibility-service"
+replicas: 1
+appType: ""        # manages its own env, like studio-calculator-service
+tracing-enabled: false
+httpPort: 8080
+
+healthChecks:
+  enabled: true
+  livenessProbePath: "/actuator/health/liveness"    # the common chart prefixes /<ingress.context>
+  readinessProbePath: "/actuator/health/readiness"
+
+resources: |
+  requests:
+    cpu: "50m"
+    memory: "256Mi"
+  limits:
+    cpu: "300m"
+    memory: "512Mi"
+
+# Web origins (comma-separated) allowed to show the block's own screens in a frame, e.g. the Studio app's origin.
+# Empty: only the block's own origin. Set at install; not a policy value.
+uiAllowedHostOrigins: ""
+
+# Rule sets from MDMS v2 (schema Eligibility.RuleSet) and facts from the DIGIT 3.0 Registry.
+# Hosts follow the egov-service-host config map names used by other DIGIT 3.0 services.
+env: |
+  - name: SERVER_PORT
+    value: {{ .Values.httpPort | quote }}
+  - name: CONTEXT_PATH
+    value: "/eligibility"
+  - name: ELIGIBILITY_STORE
+    value: "mdms"
+  - name: MDMS_SERVICE_HOST
+    valueFrom:
+      configMapKeyRef:
+        name: egov-service-host
+        key: mdms-v2
+  - name: REGISTRY_MODE
+    value: "digit"
+  - name: REGISTRY_SERVICE_HOST
+    valueFrom:
+      configMapKeyRef:
+        name: egov-service-host
+        key: registry
+  - name: LNP_SERVICE_HOST
+    value: "http://license-certificate.egov:8080"
+  - name: UI_ALLOWED_HOST_ORIGINS
+    value: {{ .Values.uiAllowedHostOrigins | quote }}
+  - name: JAVA_OPTS
+    value: "-Xmx256m -Xms128m"
