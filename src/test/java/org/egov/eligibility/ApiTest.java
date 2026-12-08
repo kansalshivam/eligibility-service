@@ -32,7 +32,7 @@ class ApiTest {
 
 	@Test
 	void checkByServiceCode() throws Exception {
-		mvc.perform(post("/v1/_check").header("X-Tenant-ID", "SKMZ1").contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/v1/_check").header("X-Tenant-ID", "DEMO").contentType(MediaType.APPLICATION_JSON)
 			.content(SLAUGHTER_OK))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.outcome").value("NEEDS_CHECK"))
@@ -43,7 +43,7 @@ class ApiTest {
 
 	@Test
 	void unknownServiceIs404InDigitErrorShape() throws Exception {
-		mvc.perform(post("/v1/_check").header("X-Tenant-ID", "SKMZ1").contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/v1/_check").header("X-Tenant-ID", "DEMO").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"serviceCode\":\"NO_SUCH\",\"answers\":{}}"))
 			.andExpect(status().isNotFound())
 			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_RULESET_NOT_FOUND"));
@@ -58,10 +58,10 @@ class ApiTest {
 
 	@Test
 	void listAndGetRuleSets() throws Exception {
-		mvc.perform(get("/v1/rulesets").header("X-Tenant-ID", "SKMZ1").param("serviceCode", "ANIMAL_MOVEMENT"))
+		mvc.perform(get("/v1/rulesets").header("X-Tenant-ID", "DEMO").param("serviceCode", "ANIMAL_MOVEMENT"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].code").value("MZ_ANIMAL_MOVEMENT_ELIGIBILITY"));
-		mvc.perform(get("/v1/rulesets/MZ_ANIMAL_MOVEMENT_ELIGIBILITY").header("X-Tenant-ID", "SKMZ1"))
+		mvc.perform(get("/v1/rulesets/MZ_ANIMAL_MOVEMENT_ELIGIBILITY").header("X-Tenant-ID", "DEMO"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.rules.length()").value(6));
 	}
@@ -83,7 +83,7 @@ class ApiTest {
 	void studioPluginSucceedsWhenOnlyAnOfficerCheckIsOpen() throws Exception {
 		String req = """
 				{"requestInfo":{"userInfo":{"uuid":"u-1"}},
-				 "context":{"tenantId":"SKMZ1","serviceCode":"ANIMAL_MOVEMENT","applicationNumber":"APP-1",
+				 "context":{"tenantId":"DEMO","serviceCode":"ANIMAL_MOVEMENT","applicationNumber":"APP-1",
 				  "currentState":"INITIATED","action":"SUBMIT","triggeredBy":"ON_ACTION"},
 				 "config":{"locale":"en"},
 				 "application":{"serviceDetails":{"movementCategory":{"selected":["breeding.cattle"]},
@@ -101,7 +101,7 @@ class ApiTest {
 	@Test
 	void studioPluginBlocksANotEligibleApplicationWithTheReasonWhenSetToBlock() throws Exception {
 		String req = """
-				{"context":{"tenantId":"SKMZ1","serviceCode":"ANIMAL_MOVEMENT","action":"SUBMIT","triggeredBy":"ON_ACTION"},
+				{"context":{"tenantId":"DEMO","serviceCode":"ANIMAL_MOVEMENT","action":"SUBMIT","triggeredBy":"ON_ACTION"},
 				 "config":{"locale":"pt","onNotEligible":"BLOCK"},
 				 "application":{"serviceDetails":{"movementCategory":{"selected":["breeding.cattle"]},
 				  "originDistrict":"D1","fromRestrictedZone":"YES","movementDate":"2099-01-10","transporterType":"OWN_TRANSPORT"}}}""";
@@ -116,7 +116,7 @@ class ApiTest {
 	@Test
 	void studioPluginCanBlockOnOpenChecksWhenConfigured() throws Exception {
 		String req = """
-				{"context":{"tenantId":"SKMZ1","serviceCode":"ANIMAL_MOVEMENT","action":"SUBMIT"},
+				{"context":{"tenantId":"DEMO","serviceCode":"ANIMAL_MOVEMENT","action":"SUBMIT"},
 				 "config":{"onNeedsCheck":"BLOCK"},
 				 "application":{"serviceDetails":{"movementCategory":{"selected":["breeding.cattle"]},
 				  "originDistrict":"D1","fromRestrictedZone":"NO","movementDate":"2099-01-10","transporterType":"OWN_TRANSPORT"}}}""";
@@ -131,7 +131,7 @@ class ApiTest {
 		// Flag mode: a normal answer marked NOT_CHECKED, so the officer sees "not checked" and the host keeps a record
 		// (a failed optional step would only be logged and leave nothing).
 		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
-			.content("{\"context\":{\"tenantId\":\"SKMZ1\",\"serviceCode\":\"NONE\",\"applicationNumber\":\"A-1\",\"action\":\"ACTION_1\"},\"application\":{}}"))
+			.content("{\"context\":{\"tenantId\":\"DEMO\",\"serviceCode\":\"NONE\",\"applicationNumber\":\"A-1\",\"action\":\"ACTION_1\"},\"application\":{}}"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("SUCCESS"))
 			.andExpect(jsonPath("$.data.outcome").value("NOT_CHECKED"))
@@ -140,7 +140,7 @@ class ApiTest {
 			.andExpect(jsonPath("$.data.reasons[0]").value(containsString("No eligibility rules")));
 		// Stop mode: the set-up mistake stops the action with the reason.
 		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
-			.content("{\"context\":{\"tenantId\":\"SKMZ1\",\"serviceCode\":\"NONE\"},\"config\":{\"onNotEligible\":\"BLOCK\"},\"application\":{}}"))
+			.content("{\"context\":{\"tenantId\":\"DEMO\",\"serviceCode\":\"NONE\"},\"config\":{\"onNotEligible\":\"BLOCK\"},\"application\":{}}"))
 			.andExpect(status().is(422))
 			.andExpect(jsonPath("$.status").value("FAILURE"))
 			.andExpect(jsonPath("$.reasons[0]").value(containsString("No eligibility rules")));
@@ -183,7 +183,7 @@ class ApiTest {
 	}
 
 	private static final String NOT_ELIGIBLE_MOVEMENT = """
-			{"context":{"tenantId":"SKMZ1","serviceCode":"ANIMAL_MOVEMENT","action":"SUBMIT"},
+			{"context":{"tenantId":"DEMO","serviceCode":"ANIMAL_MOVEMENT","action":"SUBMIT"},
 			 "config":{"locale":"en"%s},
 			 "application":{"serviceDetails":{"movementCategory":{"selected":["breeding.cattle"]},
 			  "originDistrict":"D1","fromRestrictedZone":"YES","movementDate":"2099-01-10","transporterType":"OWN_TRANSPORT"}}}""";
@@ -247,7 +247,7 @@ class ApiTest {
 		// A rule set that tried to read a phone number would be refused at validation; here the answers arrive anyway
 		// and are dropped before any rule runs, so nothing about them reaches the result.
 		String req = """
-				{"context":{"tenantId":"SKMZ1","serviceCode":"EXAMPLE_PSSB_IDOSOS","action":"SUBMIT"},
+				{"context":{"tenantId":"DEMO","serviceCode":"EXAMPLE_PSSB_IDOSOS","action":"SUBMIT"},
 				 "config":{"locale":"en"},
 				 "application":{"serviceDetails":{"mobileNumber":"+258840000000","owner":{"email":"a@b.c","name":"X"}},
 				  "applicants":[{"name":"X","mobileNumber":"+258840000000"}]},
@@ -263,7 +263,7 @@ class ApiTest {
 	void studioPluginReadsAnswersStudioPassesInExplicitly() throws Exception {
 		// Studio strips applicant details; the date of birth the age rule needs arrives in "inputs".
 		String req = """
-				{"context":{"tenantId":"SKMZ1","serviceCode":"EXAMPLE_PSSB_IDOSOS","action":"SUBMIT"},
+				{"context":{"tenantId":"DEMO","serviceCode":"EXAMPLE_PSSB_IDOSOS","action":"SUBMIT"},
 				 "config":{"locale":"en","onNotEligible":"FLAG"},
 				 "application":{"serviceDetails":{}},
 				 "inputs":{"applicantDateOfBirth":"2001-05-01"}}""";
@@ -275,7 +275,7 @@ class ApiTest {
 
 	@Test
 	void fieldsListsWhatTheRulesReadAndMarksPersonalOnes() throws Exception {
-		mvc.perform(get("/v1/rulesets/EXAMPLE_PSSB_IDOSOS_ELIGIBILITY/_fields").header("X-Tenant-ID", "SKMZ1"))
+		mvc.perform(get("/v1/rulesets/EXAMPLE_PSSB_IDOSOS_ELIGIBILITY/_fields").header("X-Tenant-ID", "DEMO"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.fields[?(@.field=='applicantDateOfBirth')].personal").value(hasItem(true)))
 			.andExpect(jsonPath("$.fields[?(@.field=='householdMembers')].usedBy[0]").value(hasItem("R2_NO_MEMBER_ABLE_TO_WORK")))
@@ -291,13 +291,13 @@ class ApiTest {
 				  "check":{"field":"dob","fn":"ageYears","op":"greaterThanOrEqual","value":18},
 				  "failReason":{"text":{"en":"Under 18."}},"nextStep":{"text":{"en":"Ask a guardian."}}}]},
 				 "answers":{"dob":"2015-01-01"},"locale":"en"}""";
-		mvc.perform(post("/v1/rulesets/_try").header("X-Tenant-ID", "SKMZ1").contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/v1/rulesets/_try").header("X-Tenant-ID", "DEMO").contentType(MediaType.APPLICATION_JSON)
 			.content(draft))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.outcome").value("NOT_ELIGIBLE"))
 			.andExpect(jsonPath("$.mode").value("PRECHECK"))
 			.andExpect(jsonPath("$.guidanceOnly").value(true));
-		mvc.perform(post("/v1/rulesets/_try").header("X-Tenant-ID", "SKMZ1").contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/v1/rulesets/_try").header("X-Tenant-ID", "DEMO").contentType(MediaType.APPLICATION_JSON)
 			.content(draft.replace("ageYears", "ageInMonths")))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_RULESET_INVALID"));
@@ -305,7 +305,7 @@ class ApiTest {
 
 	@Test
 	void publishingIsRefusedWhenNoFolderIsSet() throws Exception {
-		mvc.perform(post("/v1/rulesets/_publish").header("X-Tenant-ID", "SKMZ1").contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/v1/rulesets/_publish").header("X-Tenant-ID", "DEMO").contentType(MediaType.APPLICATION_JSON)
 			.content("""
 					{"ruleSet":{"code":"X","appliesTo":{"product":"STUDIO","serviceCode":"S"},"rules":[
 					 {"id":"P","kind":"PERSON","label":{"text":{"en":"Officer checks"}},"source":{"text":{"en":"s"}}}]}}"""))
@@ -316,7 +316,7 @@ class ApiTest {
 	@Test
 	void studioPluginChecksItsOwnSettingsBecauseTheHostDoesNot() throws Exception {
 		// An unreadable pinned version never quietly becomes "the newest rules".
-		for (String v : new String[] {"\"two\"", "\"2.5\"", "0", "-1"}) {
+		for (String v : new String[] {"\"two\"", "\"2.5\"", "0", "-1", "99999999999", "\"99999999999.0\""}) {
 			mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
 				.content(NOT_ELIGIBLE_MOVEMENT.formatted(",\"ruleSetCode\":\"MZ_ANIMAL_MOVEMENT_ELIGIBILITY\",\"ruleSetVersion\":" + v)))
 				.andExpect(status().isOk())
@@ -341,6 +341,36 @@ class ApiTest {
 		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
 			.content(NOT_ELIGIBLE_MOVEMENT.formatted(",\"onNotEligible\":\"block\"")))
 			.andExpect(status().is(422));
+	}
+
+	@Test
+	void aPinnedVersionCountsWhenOnlyTheServiceIsGiven() throws Exception {
+		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
+			.content(NOT_ELIGIBLE_MOVEMENT.formatted(",\"ruleSetVersion\":99")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.outcome").value("NOT_CHECKED"));
+		mvc.perform(post("/v1/_check").header("X-Tenant-ID", "DEMO").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"serviceCode\":\"CASHEW\",\"ruleSetVersion\":99,\"answers\":{}}"))
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void everyErrorHasTheDigitShape() throws Exception {
+		mvc.perform(get("/v1/rulesets/X").param("version", "abc").header("X-Tenant-ID", "DEMO"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_BAD_REQUEST"));
+		mvc.perform(post("/v1/_check").header("X-Tenant-ID", "DEMO").contentType(MediaType.APPLICATION_JSON).content("{"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_BAD_REQUEST"));
+		mvc.perform(post("/v1/_check").header("X-Tenant-ID", "DEMO").contentType(MediaType.TEXT_PLAIN).content("x"))
+			.andExpect(status().isUnsupportedMediaType())
+			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_BAD_REQUEST"));
+		mvc.perform(get("/v1/_check"))
+			.andExpect(status().isMethodNotAllowed())
+			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_METHOD_NOT_ALLOWED"));
+		mvc.perform(get("/nothing-here"))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_NOT_FOUND"));
 	}
 
 	@Test

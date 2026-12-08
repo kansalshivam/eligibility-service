@@ -57,52 +57,6 @@
       }
     }
   ],
-  "lnp:FERT_OPERATOR": [
-    {
-      "registryId": "MZ-FO-0001",
-      "isActive": true,
-      "effectiveFrom": "2026-01-01T00:00:00Z",
-      "effectiveTo": null,
-      "data": {
-        "certificateNumber": "MZ-FO-0001",
-        "note": "valid"
-      }
-    },
-    {
-      "registryId": "MZ-FO-0002",
-      "isActive": true,
-      "effectiveFrom": "2026-01-01T00:00:00Z",
-      "effectiveTo": "2026-06-30T00:00:00Z",
-      "data": {
-        "certificateNumber": "MZ-FO-0002",
-        "note": "expired"
-      }
-    }
-  ],
-  "lnp:SEED_OPERATOR": [
-    {
-      "registryId": "MZ-SO-0001",
-      "isActive": true,
-      "effectiveFrom": "2026-01-01T00:00:00Z",
-      "effectiveTo": null,
-      "data": {
-        "certificateNumber": "MZ-SO-0001",
-        "note": "valid"
-      }
-    }
-  ],
-  "lnp:SEED_VARIETY": [
-    {
-      "registryId": "MZ-SV-0001",
-      "isActive": true,
-      "effectiveFrom": "2026-01-01T00:00:00Z",
-      "effectiveTo": null,
-      "data": {
-        "certificateNumber": "MZ-SV-0001",
-        "note": "valid"
-      }
-    }
-  ],
   "lnp:HEI_LICENCE": [
     {
       "registryId": "MZ-HEI-0001",
@@ -122,42 +76,6 @@
       "data": {
         "certificateNumber": "MZ-HEI-0002",
         "note": "suspended"
-      }
-    }
-  ],
-  "lnp:VET_ESTABLISHMENT": [
-    {
-      "registryId": "MZ-VE-0001",
-      "isActive": true,
-      "effectiveFrom": "2026-01-01T00:00:00Z",
-      "effectiveTo": null,
-      "data": {
-        "certificateNumber": "MZ-VE-0001",
-        "note": "valid"
-      }
-    }
-  ],
-  "lnp:WATER_USE": [
-    {
-      "registryId": "MZ-WU-0001",
-      "isActive": true,
-      "effectiveFrom": "2026-01-01T00:00:00Z",
-      "effectiveTo": null,
-      "data": {
-        "certificateNumber": "MZ-WU-0001",
-        "note": "valid"
-      }
-    }
-  ],
-  "lnp:TRAINING_PROVIDER": [
-    {
-      "registryId": "MZ-TP-0001",
-      "isActive": true,
-      "effectiveFrom": "2026-01-01T00:00:00Z",
-      "effectiveTo": null,
-      "data": {
-        "certificateNumber": "MZ-TP-0001",
-        "note": "valid"
       }
     }
   ],

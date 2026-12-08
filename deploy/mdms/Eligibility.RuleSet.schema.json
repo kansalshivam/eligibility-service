@@ -1,5 +1,4 @@
 {
-  "_about": "MDMS v2 schema for eligibility rule sets. Create with POST /mdms-v2/v1/schema (body {\"SchemaDefinition\": <this without _about>}, headers X-Tenant-ID, X-Client-ID, X-User-ID). Records: POST /mdms-v2/v2 with schemaCode Eligibility.RuleSet. uniqueIdentifier is derived by mdms-v2 from x-unique (code + version).",
   "code": "Eligibility.RuleSet",
   "description": "Eligibility rule set for one service (LnP licence type or DIGIT Studio service), one version per record",
   "isActive": true,

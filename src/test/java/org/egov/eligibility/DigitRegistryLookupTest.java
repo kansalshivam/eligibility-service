@@ -1,9 +1,9 @@
 package org.egov.eligibility;
 
 import com.sun.net.httpserver.HttpServer;
-import org.egov.eligibility.facts.DigitRegistryLookup;
-import org.egov.eligibility.facts.RecordLookup.Answer;
-import org.egov.eligibility.facts.RecordLookup.Caller;
+import org.egov.eligibility.client.DigitRegistryLookup;
+import org.egov.eligibility.client.RecordLookup.Answer;
+import org.egov.eligibility.client.RecordLookup.Caller;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +55,7 @@ class DigitRegistryLookupTest {
 		return "http://127.0.0.1:" + server.getAddress().getPort();
 	}
 
-	private static final Caller CALLER = new Caller("SKMZ1", "user-7", "Bearer test-token");
+	private static final Caller CALLER = new Caller("DEMO", "user-7", "Bearer test-token");
 
 	@Test
 	void sendsTheRegistryContractAndReadsAnActiveRecord() throws Exception {
@@ -67,7 +67,7 @@ class DigitRegistryLookupTest {
 				Map.of("registrationNo", "MZ-TR-0001"), LocalDate.parse("2026-12-01"));
 		assertThat(a).isEqualTo(Answer.FOUND);
 		assertThat(seen.get()).startsWith("POST /registry/v3/transporter-registration/data/_search")
-			.contains("tenant=SKMZ1").contains("user=user-7").contains("auth=Bearer test-token")
+			.contains("tenant=DEMO").contains("user=user-7").contains("auth=Bearer test-token")
 			.contains("\"filters\":{\"registrationNo\":\"MZ-TR-0001\"}");
 	}
 

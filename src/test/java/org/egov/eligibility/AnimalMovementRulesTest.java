@@ -2,15 +2,15 @@ package org.egov.eligibility;
 
 import org.egov.eligibility.engine.EligibilityEngine;
 import org.egov.eligibility.engine.RuleSetValidator;
-import org.egov.eligibility.facts.RecordLookup;
-import org.egov.eligibility.facts.RecordLookup.Caller;
-import org.egov.eligibility.facts.StandInRecordLookup;
-import org.egov.eligibility.model.Model.CheckResult;
-import org.egov.eligibility.model.Model.Mode;
-import org.egov.eligibility.model.Model.Outcome;
-import org.egov.eligibility.model.Model.RuleOutcome;
-import org.egov.eligibility.model.Model.RuleResult;
-import org.egov.eligibility.model.Model.RuleSet;
+import org.egov.eligibility.client.RecordLookup;
+import org.egov.eligibility.client.RecordLookup.Caller;
+import org.egov.eligibility.client.StandInRecordLookup;
+import org.egov.eligibility.dto.Model.CheckResult;
+import org.egov.eligibility.dto.Model.Mode;
+import org.egov.eligibility.dto.Model.Outcome;
+import org.egov.eligibility.dto.Model.RuleOutcome;
+import org.egov.eligibility.dto.Model.RuleResult;
+import org.egov.eligibility.dto.Model.RuleSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.core.type.TypeReference;
@@ -36,7 +36,7 @@ class AnimalMovementRulesTest {
 
 	private static final ObjectMapper JSON = JsonMapper.builder().build();
 
-	private static final Caller CALLER = new Caller("SKMZ1", "test-user", null);
+	private static final Caller CALLER = new Caller("DEMO", "test-user", null);
 
 	private RuleSet rules;
 

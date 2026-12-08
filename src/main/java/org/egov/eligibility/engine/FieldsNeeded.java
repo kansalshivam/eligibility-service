@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.egov.eligibility.model.Model.Condition;
-import org.egov.eligibility.model.Model.ItemCondition;
-import org.egov.eligibility.model.Model.Question;
-import org.egov.eligibility.model.Model.Rule;
-import org.egov.eligibility.model.Model.RuleKind;
-import org.egov.eligibility.model.Model.RuleSet;
+import org.egov.eligibility.dto.Model.Condition;
+import org.egov.eligibility.dto.Model.ItemCondition;
+import org.egov.eligibility.dto.Model.Question;
+import org.egov.eligibility.dto.Model.Rule;
+import org.egov.eligibility.dto.Model.RuleKind;
+import org.egov.eligibility.dto.Model.RuleSet;
 
 /**
  * Lists the answers a rule set reads, so a caller can send exactly those and nothing more. Studio removes applicant
@@ -20,7 +20,8 @@ import org.egov.eligibility.model.Model.RuleSet;
  * says which of them are personal (as declared in its {@code questions}).
  *
  * <p>A list condition ({@code anyItem}, {@code everyItem}, {@code count}, {@code sum}) needs the whole list, so the
- * list's path is reported, not its items' fields. {@code PERSON} rules read nothing.
+ * list's path is reported, not its items' fields. A {@code PERSON} rule reads only the answers in its
+ * {@code when}.
  */
 public final class FieldsNeeded {
 
@@ -35,11 +36,14 @@ public final class FieldsNeeded {
 		Map<String, Set<String>> usedBy = new LinkedHashMap<>();
 		if (ruleSet != null && ruleSet.rules() != null) {
 			for (Rule r : ruleSet.rules()) {
-				if (r == null || r.kind() == RuleKind.PERSON) {
+				if (r == null) {
 					continue;
 				}
 				String id = r.id();
 				walk(r.when(), id, usedBy);
+				if (r.kind() == RuleKind.PERSON) {
+					continue;
+				}
 				walk(r.check(), id, usedBy);
 				if (r.record() != null) {
 					if (r.record().match() != null) {

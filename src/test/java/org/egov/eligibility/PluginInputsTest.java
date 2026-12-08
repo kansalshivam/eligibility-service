@@ -3,13 +3,13 @@ package org.egov.eligibility;
 import java.util.List;
 import java.util.Map;
 
-import org.egov.eligibility.model.Model.AppliesTo;
-import org.egov.eligibility.model.Model.Condition;
-import org.egov.eligibility.model.Model.Rule;
-import org.egov.eligibility.model.Model.RuleKind;
-import org.egov.eligibility.model.Model.RuleSet;
-import org.egov.eligibility.model.Model.Text;
-import org.egov.eligibility.studio.StudioPluginController;
+import org.egov.eligibility.dto.Model.AppliesTo;
+import org.egov.eligibility.dto.Model.Condition;
+import org.egov.eligibility.dto.Model.Rule;
+import org.egov.eligibility.dto.Model.RuleKind;
+import org.egov.eligibility.dto.Model.RuleSet;
+import org.egov.eligibility.dto.Model.Text;
+import org.egov.eligibility.controller.StudioPluginController;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +36,15 @@ class PluginInputsTest {
 				"address", Map.of("district", "D1", "street", "Main road 4"));
 		Map<String, Object> kept = StudioPluginController.answersFrom(application, Map.of("extra", "y"), RULES);
 		assertThat(kept).isEqualTo(Map.of("applicant", Map.of("dob", "1950-01-01"), "address", Map.of("district", "D1")));
+	}
+
+	@Test
+	void theAnswerInAnOfficerRulesWhenIsKept() {
+		RuleSet rules = new RuleSet("R", 1, null, null, new AppliesTo("STUDIO", "S"), List.of(
+				new Rule("P", RuleKind.PERSON, t("Officer visits a shop"), t("s"),
+						new Condition("type", "equals", "SHOP", null, null, null), null, null, null, null, null)), null);
+		assertThat(StudioPluginController.answersFrom(Map.of("serviceDetails", Map.of("type", "HOME", "other", 1)), null,
+				rules)).isEqualTo(Map.of("type", "HOME"));
 	}
 
 	@Test

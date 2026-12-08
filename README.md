@@ -1,96 +1,342 @@
-# eligibility-service
+# Eligibility service
 
-The **eligibility building block** for DIGIT 3.0: one service that both **LnP** (licences) and **DIGIT Studio**
-(any service built without code) can use to answer *"does this applicant qualify, and if not, why?"*
+Answers one question for any service on DIGIT: **does this applicant qualify, and if not, why?**
+DIGIT Studio and LnP can call it. It checks the form's answers against the service's rules and gives a plain reason for each rule.
 
-Status: **v0.2.0, built and tested locally. Not deployed, not pushed, not merged anywhere.** For review first.
+```
+applicant submits  →  Studio or LnP  →  eligibility service  →  "not met: the applicant is under 60"  →  officer decides
+                                          │        │
+                                   rules (MDMS)   yes/no look-ups (DIGIT Registry, LnP licences)
+```
 
-Agreed first use (product team, 30 Nov): DIGIT Studio first; the check runs after submit on the data the applicant
-submitted; a failed check is a **flag for the officer**, nothing is refused; name, phone and email are never used.
+- **It never refuses anyone by itself.** A failed check is a flag for the officer. Stopping the application is a setting, off by default.
+- **It stores nothing about anyone.** There is no database. Name, phone and email are never used.
+- **It never guesses.** A missing answer or a register that is down means "an officer checks this", never yes or no.
 
-**The block's own screens** (no screens are built into the host product):
-- `/eligibility/ui/rules.html`: the service designer writes, tries and publishes rules (full screen).
-- `/eligibility/ui/result.html`: the officer sees one application's result (panel on the application page).
-- `/eligibility/demo/index.html`: a stand-in host that shows the whole journey (designer → applicant → officer).
-How a host shows the screens: `integration/studio/README.md`.
+## See it now
 
-## What it does
-- Each service (an LnP licence type or a Studio service) has a **rule set**.
-- Each rule is one of three kinds:
-  - **ANSWER**: a condition on the applicant's answers ("purpose is slaughter → destination is a slaughterhouse");
-  - **RECORD**: a yes/no question to the system that owns the fact: the DIGIT 3.0 Registry ("is this transporter
-    registration active on the movement date?") or LnP itself for licences it issued ("is this fertiliser operator
-    licence approved and valid?", schema `lnp:<TYPE>`); the block reads the matching records only to decide yes or
-    no, keeps nothing, and returns only the answer;
-  - **PERSON**: cannot be checked by a system; always goes to an officer.
-- The answer is **ELIGIBLE**, **NOT_ELIGIBLE** or **NEEDS_CHECK** ("a person needs to check"), with each rule's
-  result, a plain reason, the next step, and which facts were used (names and sources, never values).
-- **When it runs:** at any workflow action the host picks (first use: after submit). The host stores the result with
-  the application. (A `PRECHECK` mode for checking before applying exists, guidance only, but is not part of the agreed
-  first use.)
-- A missing answer, a wrong value or a registry that can't be reached gives **NEEDS_CHECK**, never a silent yes or no.
-- **Calculated values and lists:** age from a date of birth, days since or until a date, count and sum over a list,
-  and conditions on any or every item of a list (household members, animals, products).
-- English, Portuguese and French for the service's own messages; rule text in whatever languages the rule set has.
-- **Rule editor** (in the demo): edit a rule set, see errors and warnings as you type, add a rule from a small form,
-  and try the draft on sample answers (guidance only). **Officer view**: open points first, as a checklist with
-  sources.
+With Docker installed:
 
-## What's in the box
-| Path | What |
+```
+docker compose up --build
+```
+
+Open http://localhost:8080/eligibility/demo/index.html. It is a made-up product that shows the whole journey with made-up records:
+
+1. **Designer sets it up:** press "Set up rules", change a rule, publish, close.
+2. **Applicant submits:** press "A grandson can work", then "Submit application". It is submitted and flagged.
+3. **Officer reviews:** open the application and see what is not met, what to check and what is met.
+
+## Where is everything?
+
+| I want | Open |
 |---|---|
-| `src/main/java/.../engine` | Rules engine, condition evaluator (14 operators, 5 calculations, list conditions, three-valued), rule-set validator |
-| `src/main/java/.../facts` | DIGIT 3.0 Registry client (`/registry/v3/{schema}/data/_search`) and a local stand-in |
-| `src/main/java/.../store` | Rule sets from MDMS v2 (`Eligibility.RuleSet`) or JSON files |
-| `src/main/java/.../api`, `.../studio` | HTTP API and the DIGIT Studio plug-in endpoint |
-| `src/main/resources/rulesets/` | **29 rule sets, one per Mozambique licence type** (114 eligibility lines), plus `examples/PSSB_IDOSOS.json`: a Studio benefit example (old-age social subsidy, criteria as publicly reported; for review) |
-| `src/main/resources/static/demo/` | Demo page: check before applying / at submit / as Studio's plug-in, officer view, rule editor, EN/PT |
-| `integration/lnp/`, `integration/studio/` | How LnP and Studio would call it (proposed, off by default) |
-| `deploy/helm/eligibility-service/` | Helm chart on the DIGIT 3.0 common chart (same pattern as Studio's calculator) |
-| `deploy/mdms/Eligibility.RuleSet.schema.json` | MDMS v2 schema for rule sets |
-| `deploy/test/run_k8s_test.py` | Kubernetes (kind) install test |
-| `docs/openapi.yaml` | API contract |
-| `docs/Design, safety and tests.md` | Architecture, decisions, threat model, privacy note, test results |
-| `docs/How to write eligibility rules.md` | Plain guide for admins, Studio designers and partners |
-| `docs/Mozambique templates - eligibility lines.md` | Every licence's eligibility lines and how each is checked |
-| `tools/templates_to_rulesets.py`, `tools/add_questions.py` | Generate rule sets and questions from the templates |
+| To write or change rules | [ADD-A-RULE.md](ADD-A-RULE.md), no coding |
+| The APIs (Swagger) | [docs/eligibility-service.yaml](docs/eligibility-service.yaml), paste it into [editor.swagger.io](https://editor.swagger.io) |
+| Example rules | [src/main/resources/rulesets](src/main/resources/rulesets), one file per service |
+| The two screens (rules, officer's panel) | [src/main/resources/static/ui](src/main/resources/static/ui), plain HTML and JavaScript |
+| The address Studio calls | [StudioPluginController.java](src/main/java/org/egov/eligibility/controller/StudioPluginController.java) |
+| The other APIs | [EligibilityController.java](src/main/java/org/egov/eligibility/controller/EligibilityController.java) |
+| How a rule is decided | [EligibilityEngine.java](src/main/java/org/egov/eligibility/engine/EligibilityEngine.java), [ConditionEvaluator.java](src/main/java/org/egov/eligibility/engine/ConditionEvaluator.java) |
+| The look-ups in the Registry and LnP | [client](src/main/java/org/egov/eligibility/client) |
+| To deploy it | [deploy/helm/eligibility-service](deploy/helm/eligibility-service) |
+| To put rules into MDMS | [deploy/mdms/load.py](deploy/mdms/load.py) |
+| What changed | [CHANGELOG.md](CHANGELOG.md) |
+| The checks before a release | [docs/release-checklist.md](docs/release-checklist.md) |
 
-## Run it locally
-```
-set JAVA_HOME=C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot
-mvnw -DskipTests package
-java -jar target\eligibility-service-0.2.0.jar --server.port=8099
-```
-Demo: http://127.0.0.1:8099/eligibility/demo/index.html (stand-in host; local test data; registry records are stand-ins).
-Rule checker page: `/eligibility/demo/checker.html`. To try publishing locally, set `ELIGIBILITY_PUBLISH_DIR` to a folder.
+## Set it up on a DIGIT cluster in 5 steps
 
-Try a check:
+**Collect these first:**
+
+| What | Example |
+|---|---|
+| Your image registry | `your-registry` |
+| Your cluster's domain | `your-host.org` |
+| The web address of the product that shows the screens | `https://your-host.org` |
+| An account (tenant) id | `YOUR_ACCOUNT` |
+| A DIGIT token that may write to MDMS | `your-token` |
+
+The cluster must already have MDMS v2, the DIGIT Registry, the Kong gateway and the config map `egov-service-host` with the keys
+`mdms-v2` and `registry`. LnP is needed only for rules about licences it issued.
+
+**1. Build the image and push it.**
+
 ```
-curl -X POST http://127.0.0.1:8099/eligibility/v1/_check -H "X-Tenant-ID: SKMZ1" -H "Content-Type: application/json" ^
-  -d "{\"serviceCode\":\"CASHEW\",\"locale\":\"pt\",\"answers\":{\"raisedDryStorage\":\"YES\",\"calibratedScales\":\"NO\",\"traceabilityRecordsKept\":\"YES\"}}"
+docker build -t your-registry/eligibility-service:0.2.1 .
+docker push your-registry/eligibility-service:0.2.1
 ```
 
-## Tests
-`mvnw test`: 74 tests (operators, calculations, list conditions, engine, all 29 rule sets against their real forms,
-the benefit example, registry, LnP licence and MDMS contracts, API incl. draft try, Studio plug-in). `python -I deploy/test/run_k8s_test.py`: install and behaviour on Kubernetes.
+**2. Install it.** The chart uses DIGIT's common chart, like Studio's calculator service. The image tag is the chart's `appVersion`.
+
+```
+helm dependency update deploy/helm/eligibility-service
+helm upgrade --install eligibility-service deploy/helm/eligibility-service -n egov --set global.containerRegistry=your-registry --set global.domain=your-host.org --set uiAllowedHostOrigins=https://your-host.org
+```
+
+**3. Open the route in Kong.** Send `/eligibility` to `http://eligibility-service.egov:8080`, and keep the path as it is.
+
+| Address | Login |
+|---|---|
+| `/eligibility/ui/*` and `GET /eligibility/v1/info` | none: a browser loads them before it has a token, and they hold no data about anyone |
+| everything else under `/eligibility/v1` | a valid DIGIT token |
+| `/eligibility/demo/*` and `/eligibility/actuator/*` | keep closed |
+
+**4. Put the rules into MDMS.** Needs Python 3.9 or newer. Run it for each account:
+
+```
+MDMS_URL=https://your-host.org TENANT_ID=YOUR_ACCOUNT TOKEN=your-token python deploy/mdms/load.py src/main/resources/rulesets/CASHEW.json
+```
+
+In PowerShell, set each value first, for example `$env:MDMS_URL="https://your-host.org"`, then run the part from `python`.
+
+**5. Check it.** This asks about a cashew trader whose scales are not calibrated (on Windows, run it in Git Bash):
+
+```
+curl -X POST https://your-host.org/eligibility/v1/_check -H "Authorization: Bearer your-token" -H "X-Tenant-ID: YOUR_ACCOUNT" -H "Content-Type: application/json" -d '{"serviceCode":"CASHEW","answers":{"raisedDryStorage":"YES","calibratedScales":"NO","traceabilityRecordsKept":"YES"}}'
+```
+
+The answer has `"outcome":"NOT_ELIGIBLE"` and the reason.
+
+## If something doesn't work
+
+| You see | Check |
+|---|---|
+| `ELIGIBILITY_RULESET_NOT_FOUND` | the account in `X-Tenant-ID`, the service code, the version, and that step 4 was done for this account |
+| `ELIGIBILITY_RULES_UNAVAILABLE` (503, or "not checked" in Studio) | MDMS can't be reached or refused the call: `MDMS_SERVICE_HOST` and the log |
+| `ELIGIBILITY_HEADER_MISSING` | send the header `X-Tenant-ID` |
+| `ELIGIBILITY_PUBLISH_OFF` | normal with MDMS: copy the rules from the screen and load them (step 4) |
+| "The record could not be checked right now" | the Registry or LnP didn't answer in time, the register's name in the rule is wrong, or the caller's token may not read it |
+| A screen in a frame says "Waiting for the application" or stays empty | the product's exact web address in `UI_ALLOWED_HOST_ORIGINS` (`https://host`, no path), and that it sends `ELIGIBILITY_CONTEXT` |
+| The pod doesn't start | the config map `egov-service-host` and its two keys |
+| `data.settingsNotes` in an answer | a setting of the workflow step is misspelt; the note says which, and what was used |
+
+## What happens to one application?
+
+Example: **a person of 76 applies for an old-age benefit. A grandson in the household can work.**
+
+1. The applicant submits the form in Studio.
+2. Studio calls `POST /eligibility/v1/studio/_plugin` with the application and the rule set's code and version.
+3. The service reads that rule set from MDMS.
+4. It keeps only the answers the rules use: here the date of birth, the household list and the household number. The rest is dropped.
+5. It checks each rule:
+
+| Rule | Kind | How | Result |
+|---|---|---|---|
+| 60 or over | `ANSWER` | works out the age from the date of birth | met |
+| Nobody else in the household can work | `ANSWER` | looks at every person in the list | **not met** |
+| Household is verified as poor | `RECORD` | asks the register: is there such a record? Yes or no | met |
+| The community identified the household | `PERSON` | no system knows this | an officer checks |
+
+6. It answers `NOT_ELIGIBLE`, flagged for the officer, with the reasons. The application goes on.
+7. Studio keeps the answer with the application. The officer sees it in the panel and decides.
+
+The four possible outcomes:
+
+| Outcome | Meaning |
+|---|---|
+| `ELIGIBLE` | every rule that applies is met |
+| `NOT_ELIGIBLE` | at least one rule is not met |
+| `NEEDS_CHECK` | nothing failed, but an officer must look at something |
+| `NOT_CHECKED` | the rules could not be run (none set up, wrong version, MDMS down). **Not the same as not eligible.** Only Studio's address gives this one |
+
+## Connect it to DIGIT Studio
+
+Not connected yet. This is what Studio would add:
+
+**1. Trust the address.** Add `eligibility-service` to `plugin-trusted-hosts` of Studio's public-service, and register the operation
+`ELIGIBILITY` with `http://eligibility-service.egov:8080/eligibility/v1/studio/_plugin`.
+
+**2. Add the step to the service's workflow events**, on any action:
+
+```json
+{ "id": "evt_ELIGIBILITY_ACTION_1",
+  "trigger": { "type": "ON_ACTION", "action": "ACTION_1" },
+  "post": [ { "order": 0, "operation": "ELIGIBILITY", "version": "1.0", "required": false,
+              "config": { "ruleSetCode": "MY_SERVICE_ELIGIBILITY", "ruleSetVersion": 1, "onNotEligible": "FLAG", "locale": "en" } } ] }
+```
+
+| Setting in `config` | Default | Meaning |
+|---|---|---|
+| `ruleSetCode` | the rules of the service | which rules |
+| `ruleSetVersion` | the newest | use exactly this version. Set it, so a published service never changes by surprise |
+| `onNotEligible` | `FLAG` | `FLAG`: go on and flag for the officer. `BLOCK`: stop the action with the reason (also set `required` to `true`) |
+| `onNeedsCheck` | `CONTINUE` | `BLOCK`: also stop when an officer has to look at something |
+| `blockAs` | `HTTP_ERROR` | how a stop is answered: HTTP 422, or with `STATUS` HTTP 200 and `"status": "FAILURE"` |
+| `locale` | `en` | language of the reasons |
+
+**3. Keep the answer's `data` with the application**, one record for every time the step runs.
+
+**4. Show the two screens** (see "Show the screens").
+
+**5. When a service is published again**, call `POST /eligibility/v1/rulesets/_validate` with the form and `"formMustMatch": true`. It
+finds rules that read a field the form no longer has.
+
+Studio removes applicant details before the call. If a rule needs one, such as the date of birth, send it in `inputs`.
+`GET /eligibility/v1/rulesets/{code}/_fields` lists what the rules read and marks the personal ones.
+
+## Connect it to LnP
+
+Not connected yet. LnP would:
+
+1. after an application is submitted, call `POST /eligibility/v1/_check` with the licence type as `serviceCode`, the form answers as
+   `answers`, and the user's own token;
+2. keep the answer with the application. A licence type without rules answers 404: go on as today;
+3. show the officer's panel in the employee app.
+
+A rule can also ask LnP about a licence it issued ("the institution holds a valid licence"). That look-up is built: see `lnp:` in
+[ADD-A-RULE.md](ADD-A-RULE.md).
+
+## Show the screens
+
+For frontend developers.
+
+| Screen | For | Address |
+|---|---|---|
+| Rules | the person who sets up the service | `/eligibility/ui/rules.html`, full screen |
+| Result | the officer | `/eligibility/ui/result.html`, a panel on the application page |
+
+Nothing to install: put the page in a frame, wait until it says it is ready, then send it the details.
+
+```html
+<script>
+  const origin = 'https://your-host.org';
+  window.addEventListener('message', e => {
+    const frame = document.getElementById('eligibility');
+    if (e.origin !== origin || e.source !== frame.contentWindow) return;
+    if (e.data.type === 'ELIGIBILITY_READY') frame.contentWindow.postMessage({ type: 'ELIGIBILITY_CONTEXT', data: {
+      tenantId: 'YOUR_ACCOUNT', locale: 'en', token: userToken, serviceCode: 'MY_SERVICE',
+      result: storedData, application: { serviceDetails: formAnswers } } }, origin);
+    if (e.data.type === 'ELIGIBILITY_HEIGHT') frame.style.height = e.data.data.height + 'px';
+  });
+</script>
+<iframe id="eligibility" src="https://your-host.org/eligibility/ui/result.html" title="Eligibility"></iframe>
+```
+
+| You send | For | Meaning |
+|---|---|---|
+| `tenantId`, `locale` | both | account and language (`en`, `pt`) |
+| `token` | both | the signed-in user's DIGIT token, without "Bearer". Used only for calls to this service |
+| `serviceCode`, `ruleSetCode`, `ruleSetVersion` | both | which rules |
+| `formFields` | rules | the form's field names, for example `["dateOfBirth", "members.age"]` |
+| `result` | result | the stored `data`, or `null` if there is none: the panel then says "Not checked" |
+| `application` | result | `{ serviceDetails, address }`, for the "Check now" button |
+
+| The screen sends | Meaning |
+|---|---|
+| `ELIGIBILITY_READY` | send the details now |
+| `ELIGIBILITY_HEIGHT` `{ height }` | make the frame this high |
+| `ELIGIBILITY_RULES_PUBLISHED` `{ ruleSetCode, version }` | keep this version in the service's set-up |
+| `ELIGIBILITY_OFFICER_NOTE` `{ text }` | add this text to the officer's comments |
+
+A working example is [demo/index.html](src/main/resources/static/demo/index.html). If your product runs on another web address than this
+service, add that address to `UI_ALLOWED_HOST_ORIGINS`. Messages from any other address are ignored.
+
+## The APIs
+
+All start with `/eligibility`. Fields, examples and errors are in [docs/eligibility-service.yaml](docs/eligibility-service.yaml).
+
+| API | What it does |
+|---|---|
+| `POST /v1/studio/_plugin` | the check, for a Studio workflow step |
+| `POST /v1/_check` | the check, for any other product |
+| `GET /v1/rulesets` | the account's rules; `?serviceCode=` for one service |
+| `GET /v1/rulesets/{code}` | one rule set; `?version=` for an older one |
+| `GET /v1/rulesets/{code}/_fields` | the answers the rules read |
+| `POST /v1/rulesets/_validate` | finds mistakes in rules; saves nothing |
+| `POST /v1/rulesets/_try` | runs draft rules on sample answers; saves nothing |
+| `POST /v1/rulesets/_publish` | saves rules as a new version (only with rules from files) |
+| `GET /v1/info` | version, screens, whether publishing is on |
+| `GET /actuator/health/liveness`, `GET /actuator/health/readiness` | health checks |
+
+## Who can see what?
+
+- **This service has no login of its own.** The Kong gateway checks the token. Inside the cluster, any service can call it. Never open it
+  to the internet without the gateway.
+- **Look-ups use the caller's own token.** The Registry and LnP decide what that person may see. If they refuse, an officer checks.
+- MDMS is read inside the cluster with the headers `X-Tenant-ID`, `X-Client-ID` and `X-User-ID`, without a token.
+
+## What data does it use?
+
+| Data | What happens to it |
+|---|---|
+| Form answers the rules read | used for the check, then forgotten |
+| Other answers sent by Studio | dropped before any rule runs |
+| Name, phone, email | never used. A rule that reads one is refused |
+| The user's token and id | passed on to the Registry and LnP, never kept |
+| The answer it gives | which rules are met and why. No values from the form |
+| The log | rule codes, account, register and field names, errors. Not the request, not tokens |
+
+Nothing goes outside DIGIT. No AI is used. The product that calls the service keeps the result.
 
 ## Settings
-| Env | Default | Meaning |
-|---|---|---|
-| `ELIGIBILITY_STORE` | `file` | `file` (JSON rule sets) or `mdms` (MDMS v2) |
-| `ELIGIBILITY_PUBLISH_DIR` | empty | Folder for rule sets published from the rule screen (file store). Empty: publishing off |
-| `UI_ALLOWED_HOST_ORIGINS` | empty | Origins allowed to show the block's screens in a frame (e.g. the Studio app). Empty: own origin only |
-| `MDMS_SERVICE_HOST` | `http://mdms-v2.egov:8080` | From `egov-service-host` key `mdms-v2` in the chart |
-| `REGISTRY_MODE` | `standin` | `standin` (local only) or `digit` (DIGIT 3.0 Registry) |
-| `REGISTRY_SERVICE_HOST` | `http://registry.egov:8080` | From `egov-service-host` key `registry` in the chart |
-| `LNP_SERVICE_HOST` | `http://license-certificate.egov:8080` | LnP's certificate service, for licence checks |
-| `REGISTRY_TIMEOUT`, `MDMS_TIMEOUT` | `3s`, `5s` | Technical waits, not policy |
-| `LOOKUP_BUDGET` | `2500ms` | Total time all look-ups of one check may take; keep it well under the host's timeout for the plug-in call. Past it, the rest answer "an officer checks" |
-No eligibility value (age, date, amount, period) is set by the service: every value comes from the rule set, written
-from the law for that service.
 
-## Regenerate the Mozambique rule sets
-```
-python -I tools\templates_to_rulesets.py ..\research\templates_task\templates src\main\resources\rulesets\mozambique "docs\Mozambique templates - eligibility lines.md"
-python -I tools\add_questions.py ..\research\templates_task\templates src\main\resources\rulesets src\main\resources\rulesets\mozambique
-```
+Nothing here sets an age, an amount or a deadline: those come only from the rules. The chart sets what a cluster needs.
+
+| Setting | Default | In the chart | Meaning |
+|---|---|---|---|
+| `ELIGIBILITY_STORE` | `file` | `mdms` | where the rules are: files (local) or MDMS |
+| `MDMS_SERVICE_HOST` | `http://mdms-v2.egov:8080` | from `egov-service-host` | MDMS address |
+| `MDMS_CLIENT_ID`, `MDMS_USER_ID` | `eligibility-service` | | the headers MDMS asks for |
+| `MDMS_TIMEOUT` | `5s` | | longest wait to connect to MDMS, and again for its answer |
+| `REGISTRY_MODE` | `standin` | `digit` | `standin`: made-up records. `digit`: the real Registry and LnP |
+| `REGISTRY_SERVICE_HOST` | `http://registry.egov:8080` | from `egov-service-host` | Registry address |
+| `LNP_SERVICE_HOST` | `http://license-certificate.egov:8080` | same | LnP's certificate service |
+| `REGISTRY_TIMEOUT` | `3s` | | longest wait to connect for one look-up, and again for its answer |
+| `LOOKUP_BUDGET` | `2500ms` | | longest wait for all look-ups of one check together. After it, an officer checks the rest |
+| `UI_ALLOWED_HOST_ORIGINS` | empty | `uiAllowedHostOrigins` | web addresses that may show the screens, separated by commas. Empty: only this service's own |
+| `ELIGIBILITY_PUBLISH_DIR` | empty | | folder for rules published from the screen, only with `file`. Empty: publishing is off |
+| `REGISTRY_STANDIN_FILE` | built in | | file with the made-up records |
+| `SERVER_PORT`, `CONTEXT_PATH` | `8080`, `/eligibility` | same | port and first part of every address |
+| `JAVA_OPTS` | 75% of the memory | `-Xmx256m -Xms128m` | Java memory |
+
+## What is in the code?
+
+Java 25, Spring Boot 4.1.1, under `src/main/java/org/egov/eligibility`:
+
+| Folder | What it does |
+|---|---|
+| `controller` | the APIs |
+| `engine` | decides each rule, finds mistakes in rules, drops names, phones and emails |
+| `client` | asks the Registry and LnP |
+| `repository` | reads rules from MDMS or files |
+| `dto` | the shape of rules, requests and answers |
+| `exception` | errors in DIGIT's shape |
+| `config` | settings |
+
+**Why is it built this way?**
+
+| Choice | Why |
+|---|---|
+| Rules in MDMS, not in code | a rule changes without a release |
+| A published version never changes | an old result can always be explained |
+| The Registry and LnP are only asked yes or no | no copy of anyone's record |
+| No database | the product that has the application keeps the result |
+
+**Change the code:**
+
+| To add | Change |
+|---|---|
+| a comparison, such as "starts with" | `OPERATORS` and `leaf` in `ConditionEvaluator.java`; `OPS` in `ui/rules.html` and its words in `ui/block.js`; the lists in `deploy/mdms/Eligibility.RuleSet.schema.json` and the Swagger file |
+| another place to look up facts | a class like `LnpLicenceLookup.java`, a line in `RoutingRecordLookup.java`, and its address in `config` |
+| a language | `Messages.java` (has `en`, `pt`, `fr`) and, for the screens, `ui/block.js`, `ui/rules.html` and `ui/result.html` (have `en`, `pt`) |
+
+## Run the tests
+
+| Test | Command | Needs |
+|---|---|---|
+| Rules, APIs, look-ups | `./mvnw test` (Windows: `mvnw.cmd test`) | Java 25 |
+| Both screens, in a real browser | `python tests/screens_test.py` | Java 25, `./mvnw package` first, Playwright |
+| Accessibility and phone width | `python tests/accessibility_test.py` | the service running on port 8080, Playwright |
+| Install, restart, upgrade, roll back | `python tests/kubernetes_test.py` | Docker, kind, kubectl, Helm |
+
+Playwright: `pip install playwright`, then `playwright install chromium`. The tests use only your own computer.
+
+Without Docker: `./mvnw package`, then `java -jar target/eligibility-service-0.2.1.jar`.
+
+## Limits
+
+- Not connected to Studio or LnP yet, and this version has not been run with a real MDMS, Registry, LnP or Kong.
+- With MDMS, the rule screen can't publish yet. Copy the JSON from the screen, raise `version`, and load it (step 4).
+- Rules published to a folder are seen by that one pod only, so use MDMS on a cluster.
+- Reading the rules from MDMS is not part of `LOOKUP_BUDGET`; `MDMS_TIMEOUT` limits it.
+- The example rules show how it works. Check them with the office that owns the law before real use.

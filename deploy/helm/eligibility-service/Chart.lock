@@ -1,6 +1,0 @@
-dependencies:
-- name: common
-  repository: https://helm.digit.org/digit3/common
-  version: 3.1.2
-digest: sha256:c5c8acd58290fe326f7a2cc11666adb404b057da700abc565965013cd647ad67
-generated: "2026-11-28T08:12:49.6681607+05:30"

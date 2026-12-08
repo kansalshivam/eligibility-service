@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.egov.eligibility.facts.RecordLookup;
+import org.egov.eligibility.client.RecordLookup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,7 +56,7 @@ class PluginCallerAccessTest {
 		String req = """
 				{"requestInfo":{"apiId":"public-service","authToken":"tok-123",
 				   "userInfo":{"uuid":"u-1","name":"Applicant Name","mobileNumber":"+258840000000","emailId":"a@b.c"}},
-				 "context":{"tenantId":"SKMZ1","serviceCode":"ANIMAL_MOVEMENT","applicationNumber":"A-1","action":"ACTION_1"},
+				 "context":{"tenantId":"DEMO","serviceCode":"ANIMAL_MOVEMENT","applicationNumber":"A-1","action":"ACTION_1"},
 				 "config":{"locale":"en"},
 				 "application":{"serviceDetails":{"movementCategory":{"selected":["slaughter.cattle"]},"originDistrict":"D1",
 				   "fromRestrictedZone":"NO","movementDate":"2099-01-10","transporterType":"COMMERCIAL_TRANSPORTER",
@@ -67,7 +67,7 @@ class PluginCallerAccessTest {
 		assertThat(CALLERS).allSatisfy(c -> {
 			assertThat(c.authorization()).isEqualTo("Bearer tok-123");
 			assertThat(c.userId()).isEqualTo("u-1");
-			assertThat(c.tenantId()).isEqualTo("SKMZ1");
+			assertThat(c.tenantId()).isEqualTo("DEMO");
 		});
 		assertThat(CALLERS.toString()).doesNotContain("Applicant Name", "+258840000000", "a@b.c");
 	}

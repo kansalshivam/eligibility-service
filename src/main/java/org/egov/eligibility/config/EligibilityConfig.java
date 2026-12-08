@@ -1,14 +1,14 @@
 package org.egov.eligibility.config;
 
 import org.egov.eligibility.engine.EligibilityEngine;
-import org.egov.eligibility.facts.DigitRegistryLookup;
-import org.egov.eligibility.facts.LnpLicenceLookup;
-import org.egov.eligibility.facts.RoutingRecordLookup;
-import org.egov.eligibility.facts.RecordLookup;
-import org.egov.eligibility.facts.StandInRecordLookup;
-import org.egov.eligibility.store.FileRuleSetStore;
-import org.egov.eligibility.store.MdmsRuleSetStore;
-import org.egov.eligibility.store.RuleSetStore;
+import org.egov.eligibility.client.DigitRegistryLookup;
+import org.egov.eligibility.client.LnpLicenceLookup;
+import org.egov.eligibility.client.RoutingRecordLookup;
+import org.egov.eligibility.client.RecordLookup;
+import org.egov.eligibility.client.StandInRecordLookup;
+import org.egov.eligibility.repository.FileRuleSetStore;
+import org.egov.eligibility.repository.MdmsRuleSetStore;
+import org.egov.eligibility.repository.RuleSetStore;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.DefaultResourceLoader;

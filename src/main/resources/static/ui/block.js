@@ -101,7 +101,7 @@ const Block = (() => {
       new ResizeObserver(() => send('ELIGIBILITY_HEIGHT', { height: Math.ceil(document.body.getBoundingClientRect().height) + 16 })).observe(document.body);
     } else {
       const q = new URLSearchParams(location.search);
-      state.ctx = { tenantId: q.get('tenant') || 'SKMZ1', serviceCode: q.get('service') || null, ruleSetCode: q.get('ruleSet') || null,
+      state.ctx = { tenantId: q.get('tenant') || 'DEMO', serviceCode: q.get('service') || null, ruleSetCode: q.get('ruleSet') || null,
         locale: q.get('lang') || 'en' };
       state.lang = state.ctx.locale.slice(0, 2);
       onContext(state.ctx);

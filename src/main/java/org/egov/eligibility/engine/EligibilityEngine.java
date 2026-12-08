@@ -2,23 +2,23 @@ package org.egov.eligibility.engine;
 
 import org.egov.eligibility.engine.ConditionEvaluator.Evaluation;
 import org.egov.eligibility.engine.ConditionEvaluator.Tri;
-import org.egov.eligibility.facts.RecordLookup;
-import org.egov.eligibility.facts.RecordLookup.Answer;
-import org.egov.eligibility.facts.RecordLookup.Caller;
-import org.egov.eligibility.model.Model.CheckResult;
-import org.egov.eligibility.model.Model.FactUsed;
-import org.egov.eligibility.model.Model.Mode;
-import org.egov.eligibility.model.Model.OnFail;
-import org.egov.eligibility.model.Model.Outcome;
-import org.egov.eligibility.model.Model.RecordCheck;
-import org.egov.eligibility.model.Model.Question;
-import org.egov.eligibility.model.Model.Rule;
-import org.egov.eligibility.model.Model.RuleKind;
-import org.egov.eligibility.model.Model.RuleOutcome;
-import org.egov.eligibility.model.Model.RuleResult;
-import org.egov.eligibility.model.Model.RuleSet;
-import org.egov.eligibility.model.Model.RuleSetRef;
-import org.egov.eligibility.model.Model.Text;
+import org.egov.eligibility.client.RecordLookup;
+import org.egov.eligibility.client.RecordLookup.Answer;
+import org.egov.eligibility.client.RecordLookup.Caller;
+import org.egov.eligibility.dto.Model.CheckResult;
+import org.egov.eligibility.dto.Model.FactUsed;
+import org.egov.eligibility.dto.Model.Mode;
+import org.egov.eligibility.dto.Model.OnFail;
+import org.egov.eligibility.dto.Model.Outcome;
+import org.egov.eligibility.dto.Model.RecordCheck;
+import org.egov.eligibility.dto.Model.Question;
+import org.egov.eligibility.dto.Model.Rule;
+import org.egov.eligibility.dto.Model.RuleKind;
+import org.egov.eligibility.dto.Model.RuleOutcome;
+import org.egov.eligibility.dto.Model.RuleResult;
+import org.egov.eligibility.dto.Model.RuleSet;
+import org.egov.eligibility.dto.Model.RuleSetRef;
+import org.egov.eligibility.dto.Model.Text;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +29,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Checks one application against one rule set.
@@ -159,6 +163,39 @@ public class EligibilityEngine {
 				: result(rule, failOutcome(rule), text(rule.failReason(), locale), locale, facts);
 	}
 
+	/**
+	 * Asks the register, but never past the check's deadline: with no time left the look-up is not made, and a look-up
+	 * still running when the time runs out is abandoned. Either way the answer is UNAVAILABLE, which the rule reports as
+	 * "an officer checks".
+	 */
+	private Answer findWithin(long deadline, Caller caller, String schema, Map<String, Object> match, LocalDate activeOn) {
+		if (deadline == Long.MAX_VALUE) {
+			return records.find(caller, schema, match, activeOn);
+		}
+		long left = deadline - System.nanoTime();
+		if (left <= 0) {
+			return Answer.UNAVAILABLE;
+		}
+		FutureTask<Answer> task = new FutureTask<>(
+				() -> records.find(caller, schema, match, activeOn));
+		Thread.ofVirtual().name("eligibility-lookup").start(task);
+		try {
+			return task.get(left, TimeUnit.NANOSECONDS);
+		}
+		catch (TimeoutException e) {
+			task.cancel(true);
+			return Answer.UNAVAILABLE;
+		}
+		catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			task.cancel(true);
+			return Answer.UNAVAILABLE;
+		}
+		catch (ExecutionException e) {
+			return Answer.UNAVAILABLE;
+		}
+	}
+
 	private static RuleOutcome failOutcome(Rule rule) {
 		return rule.onFailOrDefault() == OnFail.NEEDS_CHECK ? RuleOutcome.NEEDS_CHECK : RuleOutcome.FAIL;
 	}
@@ -244,37 +281,5 @@ public class EligibilityEngine {
 			case NEEDS_CHECK -> Messages.get("ELIG_SUM_NEEDS_CHECK", locale, toCheck);
 		};
 		return guidanceOnly ? text + " " + Messages.get("ELIG_GUIDANCE_ONLY", locale) : text;
-	}
-	/**
-	 * Asks the register, but never past the check's deadline: with no time left the look-up is not made, and a look-up
-	 * still running when the time runs out is abandoned. Either way the answer is UNAVAILABLE, which the rule reports as
-	 * "an officer checks".
-	 */
-	private Answer findWithin(long deadline, Caller caller, String schema, Map<String, Object> match, LocalDate activeOn) {
-		if (deadline == Long.MAX_VALUE) {
-			return records.find(caller, schema, match, activeOn);
-		}
-		long left = deadline - System.nanoTime();
-		if (left <= 0) {
-			return Answer.UNAVAILABLE;
-		}
-		java.util.concurrent.FutureTask<Answer> task = new java.util.concurrent.FutureTask<>(
-				() -> records.find(caller, schema, match, activeOn));
-		Thread.ofVirtual().name("eligibility-lookup").start(task);
-		try {
-			return task.get(left, java.util.concurrent.TimeUnit.NANOSECONDS);
-		}
-		catch (java.util.concurrent.TimeoutException e) {
-			task.cancel(true);
-			return Answer.UNAVAILABLE;
-		}
-		catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			task.cancel(true);
-			return Answer.UNAVAILABLE;
-		}
-		catch (java.util.concurrent.ExecutionException e) {
-			return Answer.UNAVAILABLE;
-		}
 	}
 }

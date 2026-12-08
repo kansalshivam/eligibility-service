@@ -2,10 +2,9 @@
 target/
 *.class
 *.log
-
-# local-only tools and stale logs (point at real systems or old builds)
-tools/live_licence_check.py
-deploy/test/k8s-run.txt
+__pycache__/
+deploy/helm/eligibility-service/charts/
+deploy/helm/eligibility-service/Chart.lock
 
 # editor and OS files
 .idea/
@@ -17,6 +16,7 @@ Thumbs.db
 # never commit secrets
 *.env
 .env*
+!.env.example
 *.pem
 *.key
 kubeconfig*

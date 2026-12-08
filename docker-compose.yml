@@ -1,0 +1,19 @@
+# The service on one computer, with the example rules and made-up records: docker compose up --build
+services:
+  eligibility-service:
+    build: .
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      ELIGIBILITY_STORE: ${ELIGIBILITY_STORE:-file}
+      ELIGIBILITY_PUBLISH_DIR: /app/published
+      UI_ALLOWED_HOST_ORIGINS: ${UI_ALLOWED_HOST_ORIGINS:-}
+      MDMS_SERVICE_HOST: ${MDMS_SERVICE_HOST:-http://mdms-v2.egov:8080}
+      REGISTRY_MODE: ${REGISTRY_MODE:-standin}
+      REGISTRY_SERVICE_HOST: ${REGISTRY_SERVICE_HOST:-http://registry.egov:8080}
+      LNP_SERVICE_HOST: ${LNP_SERVICE_HOST:-http://license-certificate.egov:8080}
+    volumes:
+      - published:/app/published
+
+volumes:
+  published:

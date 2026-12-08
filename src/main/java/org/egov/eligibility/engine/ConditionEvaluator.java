@@ -1,7 +1,7 @@
 package org.egov.eligibility.engine;
 
-import org.egov.eligibility.model.Model.Condition;
-import org.egov.eligibility.model.Model.ItemCondition;
+import org.egov.eligibility.dto.Model.Condition;
+import org.egov.eligibility.dto.Model.ItemCondition;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

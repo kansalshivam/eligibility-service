@@ -2,8 +2,8 @@ apiVersion: v2
 name: eligibility-service
 description: DIGIT 3.0 eligibility building block - rule sets per service, checked against answers and registry records, for DIGIT Studio and LnP
 type: application
-version: 0.2.0
-appVersion: "0.2.0"
+version: 0.2.1
+appVersion: "0.2.1"
 dependencies:
   - name: common
     version: 3.1.2

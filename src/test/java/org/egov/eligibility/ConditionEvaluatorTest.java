@@ -2,7 +2,7 @@ package org.egov.eligibility;
 
 import org.egov.eligibility.engine.ConditionEvaluator;
 import org.egov.eligibility.engine.ConditionEvaluator.Tri;
-import org.egov.eligibility.model.Model.Condition;
+import org.egov.eligibility.dto.Model.Condition;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -160,10 +160,10 @@ class ConditionEvaluatorTest {
 	@Test
 	void anyAndEveryItem() {
 		var nobodyWorks = new Condition(null, null, null, null, null, null, null, null, null, null, null,
-				new org.egov.eligibility.model.Model.ItemCondition("members", leaf("ableToWork", "isFalse", null)));
+				new org.egov.eligibility.dto.Model.ItemCondition("members", leaf("ableToWork", "isFalse", null)));
 		assertThat(eval(nobodyWorks, HOUSEHOLD)).isEqualTo(Tri.FALSE);
 		var someoneOver60 = new Condition(null, null, null, null, null, null, null, null, null, null,
-				new org.egov.eligibility.model.Model.ItemCondition("members", fn("dob", "ageYears", "greaterThanOrEqual", 60)),
+				new org.egov.eligibility.dto.Model.ItemCondition("members", fn("dob", "ageYears", "greaterThanOrEqual", 60)),
 				null);
 		assertThat(eval(someoneOver60, HOUSEHOLD)).isEqualTo(Tri.TRUE);
 		assertThat(eval(nobodyWorks, Map.of("members", List.of()))).as("every over empty list").isEqualTo(Tri.TRUE);

@@ -1,7 +1,7 @@
 package org.egov.eligibility;
 
 import com.sun.net.httpserver.HttpServer;
-import org.egov.eligibility.store.MdmsRuleSetStore;
+import org.egov.eligibility.repository.MdmsRuleSetStore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,10 +54,32 @@ class MdmsRuleSetStoreTest {
 		MdmsRuleSetStore store = new MdmsRuleSetStore(base, Duration.ofSeconds(2), JsonMapper.builder().build(),
 				"eligibility-service", "eligibility-service");
 
-		var latest = store.byService("SKMZ1", "S").orElseThrow();
+		var latest = store.byService("DEMO", "S", null).orElseThrow();
 		assertThat(latest.version()).isEqualTo(2); // version 3 is inactive
-		assertThat(store.byCode("SKMZ1", "X", 1).orElseThrow().rules().getFirst().id()).isEqualTo("A");
+		// A pinned version is used exactly, also when the rules are found by service.
+		assertThat(store.byService("DEMO", "S", 1).orElseThrow().version()).isEqualTo(1);
+		assertThat(store.byService("DEMO", "S", 9)).isEmpty();
+		assertThat(store.byCode("DEMO", "X", 1).orElseThrow().rules().getFirst().id()).isEqualTo("A");
 		assertThat(seen.get()).isEqualTo(
-				"GET /mdms-v2/v2?schemaCode=Eligibility.RuleSet tenant=SKMZ1 client=eligibility-service user=eligibility-service");
+				"GET /mdms-v2/v2?schemaCode=Eligibility.RuleSet&limit=1000&offset=0 tenant=DEMO client=eligibility-service user=eligibility-service");
+	}
+
+	@Test
+	void readsEveryPageUntilTheTotalIsReached() throws Exception {
+		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/", ex -> {
+			String offset = ex.getRequestURI().getQuery().replaceAll(".*offset=", "");
+			byte[] out = ("{\"totalCount\":2,\"mdms\":[{\"isActive\":true,\"data\":{\"code\":\"PAGE" + offset
+					+ "\",\"version\":1,\"rules\":[]}}]}").getBytes(StandardCharsets.UTF_8);
+			ex.getResponseHeaders().add("Content-Type", "application/json");
+			ex.sendResponseHeaders(200, out.length);
+			try (OutputStream os = ex.getResponseBody()) {
+				os.write(out);
+			}
+		});
+		server.start();
+		MdmsRuleSetStore store = new MdmsRuleSetStore("http://127.0.0.1:" + server.getAddress().getPort(),
+				Duration.ofSeconds(2), JsonMapper.builder().build(), "c", "u");
+		assertThat(store.all("DEMO")).extracting("code").containsExactly("PAGE0", "PAGE1");
 	}
 }

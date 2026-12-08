@@ -3,7 +3,7 @@ package org.egov.eligibility;
 import java.time.LocalDate;
 import java.util.Map;
 
-import org.egov.eligibility.facts.RecordLookup;
+import org.egov.eligibility.client.RecordLookup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,7 +51,7 @@ class PluginSlowRegisterTest {
 	@Test
 	void aHangingRegisterStillGetsAFastFlaggedAnswer() throws Exception {
 		String req = """
-				{"context":{"tenantId":"SKMZ1","serviceCode":"ANIMAL_MOVEMENT","applicationNumber":"A-9","action":"ACTION_1"},
+				{"context":{"tenantId":"DEMO","serviceCode":"ANIMAL_MOVEMENT","applicationNumber":"A-9","action":"ACTION_1"},
 				 "config":{"locale":"en"},
 				 "application":{"serviceDetails":{"movementCategory":{"selected":["slaughter.cattle"]},"originDistrict":"D1",
 				   "fromRestrictedZone":"NO","movementDate":"2099-01-10","transporterType":"COMMERCIAL_TRANSPORTER",

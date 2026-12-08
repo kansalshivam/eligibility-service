@@ -1,11 +1,11 @@
 package org.egov.eligibility.engine;
 
-import org.egov.eligibility.model.Model.Condition;
-import org.egov.eligibility.model.Model.Finding;
-import org.egov.eligibility.model.Model.Rule;
-import org.egov.eligibility.model.Model.RuleKind;
-import org.egov.eligibility.model.Model.RuleSet;
-import org.egov.eligibility.model.Model.Text;
+import org.egov.eligibility.dto.Model.Condition;
+import org.egov.eligibility.dto.Model.Finding;
+import org.egov.eligibility.dto.Model.Rule;
+import org.egov.eligibility.dto.Model.RuleKind;
+import org.egov.eligibility.dto.Model.RuleSet;
+import org.egov.eligibility.dto.Model.Text;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,6 +51,10 @@ public final class RuleSetValidator {
 		}
 		Set<String> ids = new HashSet<>();
 		for (Rule r : rs.rules()) {
+			if (r == null) {
+				out.add(error(null, "A rule is empty."));
+				continue;
+			}
 			String id = r.id();
 			if (blank(id)) {
 				out.add(error(null, "A rule has no id."));
@@ -110,8 +114,7 @@ public final class RuleSetValidator {
 		}
 		for (FieldsNeeded.NeededField f : FieldsNeeded.of(rs)) {
 			if (ContactFields.isContact(f.field())) {
-				out.add(error(String.join(", ", f.usedBy()), "Rules may not read the applicant's name, phone number or email ('"
-						+ f.field() + "'). They say who a person is, not whether they qualify."));
+				out.add(contact(String.join(", ", f.usedBy()), f.field()));
 			}
 		}
 		return out;
@@ -167,6 +170,7 @@ public final class RuleSetValidator {
 				return;
 			}
 			checkFieldRef(id, ic.list(), formFields, out);
+			checkItemContacts(id, ic.where(), out);
 			checkCondition(id, where, ic.where(), depth + 1, itemFields(formFields, ic.list()), out);
 			return;
 		}
@@ -206,6 +210,7 @@ public final class RuleSetValidator {
 					out.add(error(id, where + ": 'where' only works with 'count'."));
 				}
 				else {
+					checkItemContacts(id, c.where(), out);
 					checkCondition(id, where, c.where(), depth + 1, itemFields(formFields, c.field()), out);
 				}
 			}
@@ -236,6 +241,21 @@ public final class RuleSetValidator {
 		if (v instanceof String s && s.startsWith("$.")) {
 			checkFieldRef(id, s, formFields, out);
 		}
+	}
+
+	/** The same rule for the fields of a list's items: a member's name, phone number or email is never read either. */
+	private static void checkItemContacts(String id, Condition where, List<Finding> out) {
+		Rule onItem = new Rule(id, RuleKind.ANSWER, null, null, null, where, null, null, null, null);
+		for (FieldsNeeded.NeededField f : FieldsNeeded.of(new RuleSet(null, null, null, null, null, List.of(onItem), null))) {
+			if (ContactFields.isContact(f.field())) {
+				out.add(contact(id, f.field()));
+			}
+		}
+	}
+
+	private static Finding contact(String id, String field) {
+		return error(id, "Rules may not read the applicant's name, phone number or email ('" + field
+				+ "'). They say who a person is, not whether they qualify.");
 	}
 
 	private static void checkFieldRef(String id, String ref, Set<String> formFields, List<Finding> out) {

@@ -1,9 +1,20 @@
-# Build: ./mvnw -DskipTests package   then   docker build -t eligibility-service:0.2.0 .
+# Build stage: Maven and Java 25. Nothing needs to be installed on your computer except Docker.
+FROM maven:3.9-eclipse-temurin-25 AS build
+WORKDIR /build
+COPY pom.xml .
+RUN mvn -q -B dependency:go-offline
+COPY src ./src
+RUN mvn -q -B -DskipTests package
+
+# Runtime stage: Java only, not run as root.
 FROM eclipse-temurin:25-jre-alpine
-# Take the base image's latest security fixes (scans found high OpenSSL findings on 1 and 3 Dec, each fixed by the next Alpine release).
+# The newest security fixes of the base image.
 RUN apk upgrade --no-cache && addgroup -S app && adduser -S app -G app
 WORKDIR /app
-COPY target/eligibility-service-*.jar app.jar
+# Used only when ELIGIBILITY_PUBLISH_DIR points here (docker-compose.yml does).
+RUN mkdir published && chown app:app published
+COPY --from=build /build/target/eligibility-service-*.jar app.jar
 USER app
 EXPOSE 8080
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

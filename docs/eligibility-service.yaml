@@ -1,0 +1,522 @@
+openapi: 3.0.3
+info:
+  title: DIGIT Eligibility Service
+  version: 0.2.1
+  description: |
+    The eligibility building block for DIGIT 3.0. Given a service's rule set (an LnP licence type or a DIGIT Studio
+    service) and an applicant's answers, answers ELIGIBLE, NOT_ELIGIBLE or NEEDS_CHECK, rule by rule, with a plain
+    reason and the next step. Rule kinds: ANSWER (a condition on the answers), RECORD (a yes/no question to a
+    registry that owns the fact), PERSON (always checked by an officer). Stateless: callers keep the result.
+    A missing answer, a wrong type or an unreachable registry always gives NEEDS_CHECK, never a silent pass or fail.
+
+    The DIGIT gateway checks the login; the service itself does not. Every error has the DIGIT `Errors` shape. Besides the
+    errors listed per address: 404 ELIGIBILITY_NOT_FOUND (unknown address), 405 ELIGIBILITY_METHOD_NOT_ALLOWED,
+    415 ELIGIBILITY_BAD_REQUEST (the body is not sent as JSON), 500 ELIGIBILITY_INTERNAL_ERROR.
+servers:
+  - url: /eligibility
+security:
+  - gatewayToken: []
+paths:
+  /v1/_check:
+    post:
+      summary: Check an applicant's answers against a service's rule set
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - $ref: '#/components/parameters/User'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckRequest' }
+            example:
+              serviceCode: ANIMAL_MOVEMENT
+              mode: SUBMIT
+              locale: pt
+              answers:
+                movementCategory: { selected: [slaughter.cattle] }
+                originDistrict: D1
+                fromRestrictedZone: "NO"
+                movementDate: "2026-12-05"
+                transporterType: OWN_TRANSPORT
+                destinationPremisesType: SLAUGHTERHOUSE
+                destinationEstablishmentRegNo: MZ-SH-0001
+      responses:
+        '200':
+          description: The result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/RulesUnavailable' }
+  /v1/rulesets:
+    get:
+      summary: List rule sets for the account, or the one for a service
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - in: query
+          name: serviceCode
+          schema: { type: string }
+      responses:
+        '200':
+          description: Rule sets
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RuleSet' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '503': { $ref: '#/components/responses/RulesUnavailable' }
+  /v1/rulesets/{code}:
+    get:
+      summary: One rule set (highest version, or the given version)
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - { in: path, name: code, required: true, schema: { type: string } }
+        - { in: query, name: version, schema: { type: integer } }
+      responses:
+        '200':
+          description: The rule set
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RuleSet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/RulesUnavailable' }
+  /v1/rulesets/_validate:
+    post:
+      summary: Check a rule set before publishing (nothing is saved)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ruleSet: { $ref: '#/components/schemas/RuleSet' }
+                formMustMatch: { type: boolean, description: 'Set at service (re)publish: a rule reading a field the form no longer has is an ERROR' }
+                formSchema:
+                  type: object
+                  description: The service's form JSON Schema, to check that every field a rule uses exists.
+      responses:
+        '200':
+          description: Findings. ERROR blocks publishing; WARNING does not.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publishable: { type: boolean }
+                  findings: { type: array, items: { $ref: '#/components/schemas/Finding' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /v1/rulesets/_try:
+    post:
+      summary: Try a draft rule set on sample answers before publishing (guidance only, nothing is saved)
+      description: >-
+        For the rule editor. The draft is validated first; if it has errors, they are returned with 400 and nothing
+        runs. Otherwise it runs as a check before applying, so the result is always guidance only, never a decision.
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - $ref: '#/components/parameters/User'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ruleSet: { $ref: '#/components/schemas/RuleSet' }
+                answers: { type: object, additionalProperties: true }
+                locale: { type: string }
+      responses:
+        '200':
+          description: The result, guidance only
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /v1/rulesets/{code}/_fields:
+    get:
+      summary: The answers a rule set reads, each marked personal or not
+      description: |
+        Studio removes applicant details before every plug-in call. This list says which fields the rules read, so
+        Studio can pass exactly those in `inputs` and nothing more. `personal` is as the rule set declares it in
+        `questions`. A list condition reports the whole list; an officer rule
+        reads only the answers in its `when`.
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - { in: path, name: code, required: true, schema: { type: string } }
+        - { in: query, name: version, schema: { type: integer } }
+      responses:
+        '200':
+          description: Fields read by the rule set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ruleSetCode: { type: string }
+                  version: { type: integer }
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        field: { type: string, example: applicantDateOfBirth }
+                        personal: { type: boolean }
+                        usedBy: { type: array, items: { type: string } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/RulesUnavailable' }
+  /v1/studio/_plugin:
+    post:
+      summary: DIGIT Studio plug-in endpoint (operation ELIGIBILITY)
+      description: |
+        Called by Studio's public-service during a workflow transition, on any action, before the step.
+
+        **Answers checked:** `application.serviceDetails`, `application.address`, then `inputs` (which wins on the same field).
+        Only the answers the rule set reads are used (see `/v1/rulesets/{code}/_fields`); the rest is dropped first.
+        `application.applicants` is never read. Name, phone and email answers are dropped.
+
+        **Access:** the Authorization header, else `requestInfo.authToken`, and the user's id from `requestInfo.userInfo.uuid`.
+        Used only for register and licence look-ups. Nothing else in `requestInfo` is read.
+
+        **Flag mode (default) answers 200 to every readable request.** If the rules can't be run, `data.outcome` is
+        NOT_CHECKED and `data.error` says why. Only stop mode (`onNotEligible: BLOCK` or `onNeedsCheck: BLOCK`) answers 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                requestInfo:
+                  type: object
+                  properties:
+                    authToken: { type: string }
+                    userInfo: { type: object, properties: { uuid: { type: string } } }
+                context:
+                  type: object
+                  properties:
+                    tenantId: { type: string }
+                    serviceCode: { type: string }
+                    applicationNumber: { type: string }
+                    currentState: { type: string }
+                    action: { type: string }
+                    triggeredBy: { type: string }
+                config:
+                  type: object
+                  properties:
+                    ruleSetCode: { type: string, description: Else the rule set of context.serviceCode }
+                    ruleSetVersion: { type: integer, description: Exactly this version; else the newest }
+                    onNotEligible: { type: string, enum: [FLAG, BLOCK], default: FLAG }
+                    onNeedsCheck: { type: string, enum: [CONTINUE, BLOCK], default: CONTINUE }
+                    blockAs: { type: string, enum: [HTTP_ERROR, STATUS], default: HTTP_ERROR, description: 'A stop as HTTP 422, or as HTTP 200 with status FAILURE' }
+                    locale: { type: string, default: en }
+                application:
+                  type: object
+                  properties:
+                    serviceDetails: { type: object, additionalProperties: true }
+                    address: { type: object, additionalProperties: true }
+                inputs: { type: object, description: 'Answers the rules need, passed in explicitly by Studio' }
+                enteredFees: { type: object, description: 'Accepted, not used' }
+                emitData: { type: object, description: 'Accepted, not used' }
+            example:
+              context: { tenantId: DEMO, serviceCode: CASHEW, applicationNumber: APP-7, action: ACTION_1, triggeredBy: ON_ACTION }
+              config: { ruleSetVersion: 1, onNotEligible: FLAG, locale: en }
+              application: { serviceDetails: { raisedDryStorage: 'YES', calibratedScales: 'NO', traceabilityRecordsKept: 'YES' } }
+      responses:
+        '200':
+          description: Action may continue (SUCCESS, with data.flaggedForOfficer when not eligible or open points remain), or a block answered with blockAs STATUS (FAILURE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PluginResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422':
+          description: Stopped (onNotEligible BLOCK or onNeedsCheck BLOCK, answered the default way)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PluginResponse' }
+  /v1/rulesets/_publish:
+    post:
+      summary: Publish a rule set from the rule editor as a new version
+      description: |
+        Validates the rule set (against the service form when `formSchema` is given) and saves it as the next version
+        for the account. Published versions are never changed. 409 when publishing is off for this installation.
+      parameters: [ { $ref: '#/components/parameters/Tenant' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ruleSet: { $ref: '#/components/schemas/RuleSet' }
+                formSchema: { type: object, description: 'The service form''s JSON Schema, to check field names' }
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ruleSetCode: { type: string }
+                  version: { type: integer }
+                  findings: { type: array, items: { $ref: '#/components/schemas/Finding' }, description: Warnings only }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/PublishOff' }
+  /v1/info:
+    get:
+      security: []
+      summary: What this block is, which contract version it follows, its screens, and who may frame them
+      responses:
+        '200':
+          description: Block information (no data about anyone)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  block: { type: string, example: eligibility }
+                  blockVersion: { type: string, example: 0.2.1 }
+                  contractVersion: { type: string, example: '1.0' }
+                  pluginPath: { type: string }
+                  worksAt: { type: array, items: { type: string } }
+                  screens:
+                    type: array
+                    items:
+                      type: object
+                      properties: { name: { type: string }, path: { type: string }, shownAs: { type: string } }
+                  storesPersonalData: { type: string, example: none }
+                  digitAccess: { type: string }
+                  canPublish: { type: boolean }
+                  publishNote: { type: string }
+                  allowedHostOrigins: { type: array, items: { type: string } }
+  /actuator/health:
+    get:
+      summary: Is the service up?
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Up' }
+        '503': { $ref: '#/components/responses/Down' }
+  /actuator/health/liveness:
+    get:
+      summary: Kubernetes liveness check
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Up' }
+        '503': { $ref: '#/components/responses/Down' }
+  /actuator/health/readiness:
+    get:
+      summary: Kubernetes readiness check (does not ask MDMS or the Registry)
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Up' }
+        '503': { $ref: '#/components/responses/Down' }
+components:
+  securitySchemes:
+    gatewayToken:
+      type: http
+      scheme: bearer
+      description: The user's DIGIT token. The gateway checks it; the service passes it on to the Registry and LnP for look-ups.
+  parameters:
+    Tenant: { in: header, name: X-Tenant-ID, required: true, schema: { type: string }, description: The account }
+    User: { in: header, name: X-User-ID, required: false, schema: { type: string }, description: Passed on with look-ups }
+  responses:
+    BadRequest:
+      description: |
+        One of:
+        - ELIGIBILITY_HEADER_MISSING: the header X-Tenant-ID is missing
+        - ELIGIBILITY_BAD_REQUEST: the body or a parameter could not be read
+        - ELIGIBILITY_RULESET_REQUIRED: no rule set or service was given
+        - ELIGIBILITY_RULESET_INVALID: the rule set has errors (_try and _publish)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
+    NotFound:
+      description: |
+        ELIGIBILITY_RULESET_NOT_FOUND: no such rules, or not in this version
+      content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
+    PublishOff:
+      description: |
+        ELIGIBILITY_PUBLISH_OFF: publishing is off on this installation
+      content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
+    RulesUnavailable:
+      description: |
+        ELIGIBILITY_RULES_UNAVAILABLE: the rules could not be read from MDMS right now
+      content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
+    Up:
+      description: Up
+      content: { application/json: { schema: { type: object, properties: { status: { type: string, example: UP } } } } }
+    Down:
+      description: Not up
+      content: { application/json: { schema: { type: object, properties: { status: { type: string, example: DOWN } } } } }
+  schemas:
+    Errors:
+      type: object
+      properties:
+        Errors:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, example: ELIGIBILITY_RULESET_NOT_FOUND }
+              message: { type: string }
+              description: { type: string }
+              params: { type: array, items: {} }
+    Finding:
+      type: object
+      properties:
+        severity: { type: string, enum: [ERROR, WARNING] }
+        ruleId: { type: string, nullable: true }
+        message: { type: string }
+    Question:
+      type: object
+      description: How the form asks for one answer. Used in the screens and texts, never to decide.
+      properties:
+        label: { $ref: '#/components/schemas/Text' }
+        type: { type: string, example: date }
+        options:
+          type: array
+          items: { type: object, properties: { value: { type: string }, label: { $ref: '#/components/schemas/Text' } } }
+        personal: { type: boolean, description: True when the answer is about the person }
+    PluginResponse:
+      type: object
+      properties:
+        responseInfo: { type: object }
+        status: { type: string, enum: [SUCCESS, FAILURE] }
+        emits: { type: array, items: {} }
+        data:
+          type: object
+          description: The record to keep with the application, one for every run
+          properties:
+            operation: { type: string, example: ELIGIBILITY }
+            applicationNumber: { type: string, nullable: true }
+            action: { type: string, nullable: true, example: ACTION_1 }
+            outcome: { type: string, enum: [ELIGIBLE, NOT_ELIGIBLE, NEEDS_CHECK, NOT_CHECKED] }
+            flaggedForOfficer: { type: boolean }
+            blockVersion: { type: string, example: 0.2.1 }
+            checkedAt: { type: string, format: date-time, description: Not with NOT_CHECKED }
+            ruleSet: { type: object, description: Not with NOT_CHECKED, properties: { code: { type: string }, version: { type: integer } } }
+            settingsNotes: { type: array, items: { type: string }, description: 'Settings of the step that were wrong, and what was used' }
+            error:
+              type: string
+              description: Only with NOT_CHECKED
+              enum: [ELIGIBILITY_RULESET_NOT_FOUND, ELIGIBILITY_SETTINGS_INVALID, ELIGIBILITY_RULES_UNAVAILABLE, ELIGIBILITY_INTERNAL_ERROR]
+            reasons: { type: array, items: { type: string } }
+            eligibility: { $ref: '#/components/schemas/CheckResult' }
+        reasons: { type: array, items: { type: string }, description: Same as data.reasons (kept for earlier callers) }
+        message: { type: string, description: 'On a block, all reasons in one line' }
+        Errors:
+          type: array
+          items:
+            type: object
+            properties: { code: { type: string }, message: { type: string }, description: { type: string } }
+    Text:
+      type: object
+      properties:
+        key: { type: string, description: Localisation key }
+        text: { type: object, additionalProperties: { type: string }, description: 'Fallback text per locale, e.g. en, pt' }
+    Condition:
+      type: object
+      description: >-
+        A leaf (field, op, value) or a group (exactly one of all, any, not, anyItem, everyItem). A value "$.field" refers
+        to another answer; "$today" is the check date. A leaf may compute its value first with fn: ageYears, daysSince,
+        daysUntil (from the date in field to asOf, default today), count (items of the list in field, only those matching
+        where if given), sum (the number "of" each item). A missing value makes the condition unknown, never false.
+      properties:
+        field: { type: string }
+        op:
+          type: string
+          enum: [equals, notEquals, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, between, in, notIn, contains, isEmpty, isNotEmpty, isTrue, isFalse]
+        value: {}
+        fn: { type: string, enum: [ageYears, daysSince, daysUntil, count, sum] }
+        of: { type: string }
+        asOf: { type: string }
+        where: { $ref: '#/components/schemas/Condition' }
+        all: { type: array, items: { $ref: '#/components/schemas/Condition' } }
+        any: { type: array, items: { $ref: '#/components/schemas/Condition' } }
+        not: { $ref: '#/components/schemas/Condition' }
+        anyItem: { $ref: '#/components/schemas/ItemCondition' }
+        everyItem: { $ref: '#/components/schemas/ItemCondition' }
+    ItemCondition:
+      type: object
+      description: A condition on the items of a list answer; inside where, fields are the item's own fields. An empty list makes anyItem false and everyItem true; a missing list is unknown.
+      required: [list, where]
+      properties:
+        list: { type: string }
+        where: { $ref: '#/components/schemas/Condition' }
+    Rule:
+      type: object
+      required: [id, kind, label]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [ANSWER, RECORD, PERSON] }
+        label: { $ref: '#/components/schemas/Text' }
+        source: { $ref: '#/components/schemas/Text' }
+        when: { $ref: '#/components/schemas/Condition' }
+        check: { $ref: '#/components/schemas/Condition' }
+        record:
+          type: object
+          properties:
+            schema: { type: string, description: 'Registry schema code, or lnp:<licence type>' }
+            match: { type: object, additionalProperties: { type: string }, description: 'registry field -> "$.answerField"' }
+            activeOn: { type: string, description: '"$.answerField" or "$today"' }
+            require: { type: string, enum: [EXISTS, NOT_EXISTS] }
+        failReason: { $ref: '#/components/schemas/Text' }
+        nextStep: { $ref: '#/components/schemas/Text' }
+        onFail: { type: string, enum: [NOT_ELIGIBLE, NEEDS_CHECK] }
+    RuleSet:
+      type: object
+      required: [code, appliesTo, rules]
+      properties:
+        code: { type: string }
+        version: { type: integer }
+        tenantId: { type: string, description: 'Account; "*" or absent = all accounts' }
+        name: { $ref: '#/components/schemas/Text' }
+        appliesTo:
+          type: object
+          properties:
+            product: { type: string, enum: [LNP, STUDIO] }
+            serviceCode: { type: string }
+        rules: { type: array, items: { $ref: '#/components/schemas/Rule' } }
+        questions:
+          type: object
+          description: Optional question text and options per field, from the service's own form
+          additionalProperties: { $ref: '#/components/schemas/Question' }
+    CheckRequest:
+      type: object
+      properties:
+        ruleSetCode: { type: string }
+        ruleSetVersion: { type: integer }
+        serviceCode: { type: string, description: Used when ruleSetCode is not given }
+        mode: { type: string, enum: [PRECHECK, SUBMIT], default: SUBMIT }
+        answers: { type: object, additionalProperties: true }
+        locale: { type: string }
+    CheckResult:
+      type: object
+      properties:
+        outcome: { type: string, enum: [ELIGIBLE, NOT_ELIGIBLE, NEEDS_CHECK] }
+        mode: { type: string, enum: [PRECHECK, SUBMIT] }
+        guidanceOnly: { type: boolean, description: 'true for PRECHECK' }
+        ruleSet: { type: object, properties: { code: { type: string }, version: { type: integer } } }
+        checkedAt: { type: string, format: date-time }
+        summary: { type: string }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              ruleId: { type: string }
+              kind: { type: string, enum: [ANSWER, RECORD, PERSON] }
+              outcome: { type: string, enum: [PASS, FAIL, NEEDS_CHECK, NOT_APPLICABLE] }
+              label: { type: string }
+              reason: { type: string }
+              nextStep: { type: string }
+              source: { type: string }
+              factsUsed:
+                type: array
+                description: Which facts were used and where from. Values are never echoed.
+                items:
+                  type: object
+                  properties:
+                    name: { type: string }
+                    from: { type: string, enum: [answer, registry] }
+                    present: { type: boolean }

@@ -1,14 +1,14 @@
 package org.egov.eligibility;
 
 import org.egov.eligibility.engine.RuleSetValidator;
-import org.egov.eligibility.model.Model.AppliesTo;
-import org.egov.eligibility.model.Model.Condition;
-import org.egov.eligibility.model.Model.Finding;
-import org.egov.eligibility.model.Model.RecordCheck;
-import org.egov.eligibility.model.Model.Rule;
-import org.egov.eligibility.model.Model.RuleKind;
-import org.egov.eligibility.model.Model.RuleSet;
-import org.egov.eligibility.model.Model.Text;
+import org.egov.eligibility.dto.Model.AppliesTo;
+import org.egov.eligibility.dto.Model.Condition;
+import org.egov.eligibility.dto.Model.Finding;
+import org.egov.eligibility.dto.Model.RecordCheck;
+import org.egov.eligibility.dto.Model.Rule;
+import org.egov.eligibility.dto.Model.RuleKind;
+import org.egov.eligibility.dto.Model.RuleSet;
+import org.egov.eligibility.dto.Model.Text;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,6 +54,16 @@ class RuleSetValidatorTest {
 	}
 
 	@Test
+	void rulesMayNotReadAContactFieldOfAListItemEither() {
+		Rule any = answer("I", new Condition(null, null, null, null, null, null, null, null, null, null,
+				new org.egov.eligibility.dto.Model.ItemCondition("members", leaf("mobileNumber", "isNotEmpty", null)), null));
+		Rule count = answer("J", fnLeaf("members", "count", null, "greaterThan", 0, leaf("email", "isNotEmpty", null)));
+		assertThat(messages(RuleSetValidator.validate(rs(any, count), null)))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("'mobileNumber'"))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("'email'"));
+	}
+
+	@Test
 	void structuralMistakesAreErrors() {
 		Rule noCheck = new Rule("A", RuleKind.ANSWER, t("x"), t("s"), null, null, null, t("r"), t("n"), null);
 		Rule badRecord = new Rule("B", RuleKind.RECORD, t("x"), t("s"), null, null, new RecordCheck(null, null, null,
@@ -94,6 +104,7 @@ class RuleSetValidatorTest {
 				"allOf", List.of(Map.of("then", Map.of("properties", Map.of("e", Map.of())))));
 		assertThat(RuleSetValidator.fieldsOf(schema)).contains("a", "b", "b.c", "list", "list.d", "e");
 	}
+
 	private static Rule answer(String id, Condition check) {
 		return new Rule(id, RuleKind.ANSWER, t("x"), t("s"), null, check, null, t("r"), t("n"), null);
 	}
@@ -106,7 +117,7 @@ class RuleSetValidatorTest {
 	void calculatedValuesAndListConditionsAreCheckedToo() {
 		Set<String> form = Set.of("dob", "members", "members.ableToWork", "members.income");
 		Condition every = new Condition(null, null, null, null, null, null, null, null, null, null, null,
-				new org.egov.eligibility.model.Model.ItemCondition("members", leaf("ableToWork", "isFalse", null)));
+				new org.egov.eligibility.dto.Model.ItemCondition("members", leaf("ableToWork", "isFalse", null)));
 		var good = RuleSetValidator.validate(rs(answer("A", fnLeaf("dob", "ageYears", null, "greaterThanOrEqual", 60,
 				null)), answer("B", every), answer("C", fnLeaf("members", "sum", "income", "lessThan", 1000, null))), form);
 		assertThat(good).isEmpty();
@@ -116,7 +127,7 @@ class RuleSetValidatorTest {
 				answer("F", fnLeaf("dob", "ageYears", null, "isEmpty", null, null)),
 				answer("G", fnLeaf("dob", "ageYears", null, "greaterThan", 1, leaf("x", "isTrue", null))),
 				answer("H", new Condition(null, null, null, null, null, null, null, null, null, null,
-						new org.egov.eligibility.model.Model.ItemCondition("members", leaf("canWalk", "isTrue", null)),
+						new org.egov.eligibility.dto.Model.ItemCondition("members", leaf("canWalk", "isTrue", null)),
 						null))), form);
 		assertThat(messages(bad)).anyMatch(m -> m.startsWith("ERROR") && m.contains("unknown function"))
 			.anyMatch(m -> m.startsWith("ERROR") && m.contains("needs 'of'"))

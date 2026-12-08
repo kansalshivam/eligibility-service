@@ -80,7 +80,7 @@ async function checkNow(ctx) {
     const answers = Object.assign({}, ctx.application.serviceDetails || {});
     if (ctx.application.address) answers.address = ctx.application.address;
     const j = await api('/v1/_check', { method: 'POST', body: JSON.stringify({ ruleSetCode: ctx.ruleSetCode || null,
-      ruleSetVersion: ctx.ruleSetVersion || null, serviceCode: ctx.serviceCode, mode: 'SUBMIT', locale: state.lang, answers }) });
+      ruleSetVersion: ctx.ruleSetVersion || null, serviceCode: ctx.serviceCode, mode: 'PRECHECK', locale: state.lang, answers }) });
     show(j, { flag: true, checkedNow: true });
   } catch (e) { $('out').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
 }

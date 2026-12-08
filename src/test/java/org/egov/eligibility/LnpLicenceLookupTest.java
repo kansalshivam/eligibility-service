@@ -1,11 +1,11 @@
 package org.egov.eligibility;
 
 import com.sun.net.httpserver.HttpServer;
-import org.egov.eligibility.facts.LnpLicenceLookup;
-import org.egov.eligibility.facts.RecordLookup;
-import org.egov.eligibility.facts.RecordLookup.Answer;
-import org.egov.eligibility.facts.RecordLookup.Caller;
-import org.egov.eligibility.facts.RoutingRecordLookup;
+import org.egov.eligibility.client.LnpLicenceLookup;
+import org.egov.eligibility.client.RecordLookup;
+import org.egov.eligibility.client.RecordLookup.Answer;
+import org.egov.eligibility.client.RecordLookup.Caller;
+import org.egov.eligibility.client.RoutingRecordLookup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +53,7 @@ class LnpLicenceLookupTest {
 		return "http://127.0.0.1:" + server.getAddress().getPort() + "/";
 	}
 
-	private static final Caller CALLER = new Caller("SKMZ1", "citizen-1", "Bearer t");
+	private static final Caller CALLER = new Caller("DEMO", "citizen-1", "Bearer t");
 
 	private static final LocalDate DAY = LocalDate.parse("2026-12-01");
 
@@ -78,7 +78,7 @@ class LnpLicenceLookupTest {
 				Map.of("certificateNumber", "FO-1"), DAY);
 		assertThat(a).isEqualTo(Answer.FOUND);
 		assertThat(seen.get()).startsWith("POST /license/certificate-types/FERT_OPERATOR/certificates/search")
-			.contains("tenant=SKMZ1").contains("user=citizen-1").contains("auth=Bearer t")
+			.contains("tenant=DEMO").contains("user=citizen-1").contains("auth=Bearer t")
 			.contains("\"certificateNumber\":\"FO-1\"")
 			.as("a fixed-length body, not chunked (some gateways refuse chunked requests)")
 			.doesNotContain("length=null");
