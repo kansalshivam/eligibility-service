@@ -25,7 +25,7 @@ const Block = (() => {
       'fn.ageYears': 'age in years from', 'fn.daysSince': 'days since', 'fn.daysUntil': 'days until', 'fn.count': 'number of',
       'fn.sum': 'total of', atLeastOne: 'at least one of', every: 'every one of', where: 'where', onlyWhen: 'Only when',
       registerSays: 'The register {schema} has a matching record', registerSaysNot: 'The register {schema} has no matching record',
-      issuedLicence: 'A valid {type} licence issued by this system', officerOnly: 'An officer checks this; the system never decides it.',
+      issuedLicence: 'A valid {type} licence issued by this system', noIssuedLicence: 'No valid {type} licence issued by this system', officerOnly: 'An officer checks this; the system never decides it.',
       ifNotMet: 'If not met', next: 'Next step', source: 'Source', item: 'Person', add: 'Add', remove: 'Remove',
       emptyList: 'None (leave empty if there is no one else)', missing: 'missing', used: 'Used',
       bannerELIGIBLE: 'All eligibility conditions are met', bannerNOT_ELIGIBLE: 'Flagged: {n} condition(s) not met',
@@ -45,7 +45,7 @@ const Block = (() => {
       'fn.ageYears': 'idade em anos a partir de', 'fn.daysSince': 'dias desde', 'fn.daysUntil': 'dias até', 'fn.count': 'número de',
       'fn.sum': 'total de', atLeastOne: 'pelo menos um de', every: 'cada um de', where: 'em que', onlyWhen: 'Só quando',
       registerSays: 'O registo {schema} tem um registo correspondente', registerSaysNot: 'O registo {schema} não tem registo correspondente',
-      issuedLicence: 'Uma licença {type} válida emitida por este sistema', officerOnly: 'Um funcionário verifica; o sistema nunca decide.',
+      issuedLicence: 'Uma licença {type} válida emitida por este sistema', noIssuedLicence: 'Nenhuma licença {type} válida emitida por este sistema', officerOnly: 'Um funcionário verifica; o sistema nunca decide.',
       ifNotMet: 'Se não cumprido', next: 'Próximo passo', source: 'Fonte', item: 'Pessoa', add: 'Adicionar', remove: 'Remover',
       emptyList: 'Nenhum (deixe vazio se não houver mais ninguém)', missing: 'em falta', used: 'Usado',
       bannerELIGIBLE: 'Todas as condições de elegibilidade estão cumpridas', bannerNOT_ELIGIBLE: 'Assinalado: {n} condição(ões) não cumprida(s)',
@@ -159,7 +159,7 @@ const Block = (() => {
     if (r.kind === 'PERSON') return tr('officerOnly');
     if (r.kind === 'RECORD' && r.record) {
       const s = r.record.schema || '';
-      if (s.startsWith('lnp:')) return tr('issuedLicence', { type: s.slice(4) });
+      if (s.startsWith('lnp:')) return tr(r.record.require === 'NOT_EXISTS' ? 'noIssuedLicence' : 'issuedLicence', { type: s.slice(4) });
       return tr(r.record.require === 'NOT_EXISTS' ? 'registerSaysNot' : 'registerSays', { schema: '"' + s + '"' })
         + ' (' + Object.entries(r.record.match || {}).map(([k, v]) => k + ' = ' + fieldLabel(rs, v)).join(', ') + ')';
     }
@@ -197,11 +197,11 @@ const Block = (() => {
   function fieldsOf(rs) {
     const out = [];
     const add = f => { if (!f || typeof f !== 'string') return; if (!f.startsWith('$.') && f.startsWith('$')) return; f = f.replace(/^\$\./, ''); if (!out.includes(f)) out.push(f); };
-    const walk = c => { if (!c) return; add(c.field); if (typeof c.value === 'string' && c.value.startsWith('$.')) add(c.value);
+    const walk = c => { if (!c) return; add(c.field); [].concat(c.value).forEach(v => { if (typeof v === 'string' && v.startsWith('$.')) add(v); });
       if (typeof c.asOf === 'string' && c.asOf.startsWith('$.')) add(c.asOf);
       if (c.anyItem) add(c.anyItem.list); if (c.everyItem) add(c.everyItem.list);
       (c.all || []).forEach(walk); (c.any || []).forEach(walk); walk(c.not); };
-    (rs.rules || []).forEach(r => { if (r.kind === 'PERSON') return; walk(r.when); walk(r.check);
+    (rs.rules || []).forEach(r => { walk(r.when); if (r.kind === 'PERSON') return; walk(r.check);
       if (r.record) { Object.values(r.record.match || {}).forEach(add); if (r.record.activeOn && r.record.activeOn !== '$today') add(r.record.activeOn); } });
     return out;
   }

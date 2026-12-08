@@ -96,6 +96,33 @@ class RuleSetValidatorTest {
 	}
 
 	@Test
+	void mistakesDeepInsideAConditionAreFoundToo() {
+		Condition deep = leaf("a", "noSuchOperator", 1);
+		for (int i = 0; i < 5; i++) {
+			deep = new Condition(null, null, null, List.of(deep), null, null);
+		}
+		Condition empty = new Condition(null, null, null, java.util.Collections.singletonList(null), null, null);
+		assertThat(messages(RuleSetValidator.validate(rs(answer("A", deep), answer("B", empty),
+				answer("C", fnLeaf("members", "sum", "phone", "lessThan", 1, null))), null)))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("unknown operator"))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("empty condition"))
+			.anyMatch(m -> m.startsWith("ERROR") && m.contains("'phone'"));
+	}
+
+	@Test
+	void rulesWithErrorsAreNeverRun(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+		java.nio.file.Files.writeString(dir.resolve("bad.json"),
+				"{\"code\":\"BAD\",\"version\":1,\"appliesTo\":{\"serviceCode\":\"S\"},\"rules\":[]}");
+		var store = new org.egov.eligibility.repository.FileRuleSetStore(new tools.jackson.databind.ObjectMapper(), List.of(), dir);
+		var engine = new org.egov.eligibility.engine.EligibilityEngine(null, java.time.Clock.systemUTC());
+		var answer = new org.egov.eligibility.controller.StudioPluginController(store, engine, "test").plugin(null,
+				new org.egov.eligibility.controller.StudioPluginController.PluginRequest(null, null, Map.of("ruleSetCode", "BAD"),
+						Map.of(), null, null, null));
+		assertThat(answer.getBody().data()).as("no rules must not mean eligible").containsEntry("outcome", "NOT_CHECKED")
+			.containsEntry("error", "ELIGIBILITY_RULESET_INVALID");
+	}
+
+	@Test
 	void formFieldsAreReadFromNestedSchemas() {
 		Map<String, Object> schema = Map.of("properties", Map.of(
 				"a", Map.of("type", "string"),

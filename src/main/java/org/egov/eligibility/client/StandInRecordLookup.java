@@ -23,6 +23,6 @@ public class StandInRecordLookup implements RecordLookup {
 			// Same as a registry that does not know the schema: the owner can't answer.
 			return Answer.UNAVAILABLE;
 		}
-		return RegistryRecords.anyActive(records, match, activeOn) ? Answer.FOUND : Answer.NOT_FOUND;
+		return RegistryRecords.find(records, match, activeOn);
 	}
 }

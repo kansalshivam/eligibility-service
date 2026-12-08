@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+- A record or licence whose end date can't be read goes to the officer. Before, it counted as still valid.
+- An unexpected or cut-off answer from the Registry or LnP goes to the officer. Before, it counted as "no record".
+- "Is not one of" on a multiple-choice answer fails when any chosen option is in the list.
+- A multiple-choice answer compared with a single value goes to the officer.
+- Rules with mistakes are never run (`ELIGIBILITY_RULESET_INVALID`), and mistakes deep inside a condition are found.
+- Rule screen: editing a rule keeps the parts the form doesn't show.
+
 ## 0.2.1
 - Flag mode answers `NOT_CHECKED` when the rules can't be read from MDMS. Before, it answered HTTP 500.
 - A pinned `ruleSetVersion` also counts when only the service is given.

@@ -114,7 +114,7 @@ const OPS = ['equals', 'notEquals', 'greaterThan', 'greaterThanOrEqual', 'lessTh
 const FNS = ['', 'ageYears', 'daysSince', 'daysUntil', 'count'];
 const UNARY = ['isEmpty', 'isNotEmpty', 'isTrue', 'isFalse'];
 
-let draft = null, publishedVersion = null, dirty = false, editing = -1, valTimer = null, all = [], publishable = false;
+let draft = null, publishedVersion = null, dirty = false, editing = -1, opened = '', valTimer = null, all = [], publishable = false;
 
 // Text in the screen's language; other languages already written are kept, and a changed text is noted so they get
 // updated too.
@@ -138,7 +138,8 @@ function labels() {
   Object.entries(map).forEach(([id, k]) => { $(id).textContent = l(k); });
   $('kA').textContent = tr('ANSWER'); $('kR').textContent = tr('RECORD'); $('kP').textContent = tr('PERSON');
   $('eOp').innerHTML = OPS.map(o => '<option value="' + o + '">' + esc(tr('op.' + o)) + '</option>').join('');
-  $('eFn').innerHTML = FNS.map(f => '<option value="' + f + '">' + esc(f ? tr('fn.' + f) : l('blank')) + '</option>').join('');
+  $('eFn').innerHTML = FNS.map(f => '<option value="' + f + '">' + esc(f ? tr('fn.' + f) : l('blank')) + '</option>').join('')
+    + '<option value="sum" hidden>' + esc(tr('fn.sum')) + '</option>';
 }
 
 function header() {
@@ -185,6 +186,7 @@ function showKind() {
   $('eValue').disabled = UNARY.includes($('eOp').value);
 }
 
+const condition = () => JSON.stringify(['eField', 'eFn', 'eOp', 'eValue'].map(id => $(id).value));
 function openEditor(i) {
   editing = i; $('editor').hidden = false; $('editErr').textContent = '';
   $('fieldList').innerHTML = formFieldNames().map(n => '<option value="' + esc(n) + '">').join('');
@@ -194,6 +196,7 @@ function openEditor(i) {
   const c = r.check && r.check.field ? r.check : {};
   $('eField').value = (c.field || '').replace(/^\$\./, ''); $('eFn').value = c.fn || ''; $('eOp').value = c.op || 'equals';
   $('eValue').value = c.value === undefined ? '' : Array.isArray(c.value) ? c.value.join(', ') : String(c.value);
+  opened = condition();
   $('eSchema').value = r.record?.schema || '';
   $('eMatch').value = Object.entries(r.record?.match || {}).map(([a, b]) => a + ' = ' + String(b).replace(/^\$\./, '')).join(', ');
   $('eNotExists').checked = r.record?.require === 'NOT_EXISTS';
@@ -216,11 +219,13 @@ function saveRule() {
   if (old.when) r.when = old.when;
   if (k === 'ANSWER') {
     // A rule built here is one condition; a rule with a group (and/or) keeps its condition unless the field is changed.
-    if (old.check && !old.check.field && !$('eField').value.trim()) r.check = old.check;
+    if (old.check && condition() === opened) r.check = old.check;
     else {
       if (!$('eField').value.trim()) { $('editErr').textContent = l('noField'); return; }
       const op = $('eOp').value; const check = { field: $('eField').value.trim(), op };
       if ($('eFn').value) check.fn = $('eFn').value;
+      // Parts this form does not show (of, asOf, where) stay while the rule works out the same thing.
+      if (check.fn && old.check?.fn === check.fn) ['of', 'asOf', 'where'].forEach(x => { if (old.check[x] !== undefined) check[x] = old.check[x]; });
       if (!UNARY.includes(op)) check.value = parseValue(op, $('eValue').value);
       r.check = check;
     }
@@ -228,7 +233,7 @@ function saveRule() {
   if (k === 'RECORD') {
     const m = {};
     $('eMatch').value.split(',').forEach(p => { const [a, b] = p.split('=').map(s => s && s.trim()); if (a && b) m[a] = '$.' + b.replace(/^\$\./, ''); });
-    r.record = { schema: $('eSchema').value.trim(), match: m, activeOn: old.record?.activeOn || '$today', require: $('eNotExists').checked ? 'NOT_EXISTS' : 'EXISTS' };
+    r.record = { schema: $('eSchema').value.trim(), match: m, activeOn: old.record ? old.record.activeOn : '$today', require: $('eNotExists').checked ? 'NOT_EXISTS' : 'EXISTS' };
   }
   if (k !== 'PERSON') { r.failReason = lt($('eFail').value.trim(), old.failReason); r.nextStep = lt($('eNext').value.trim(), old.nextStep); }
   r.source = lt($('eSrc').value.trim(), old.source);
@@ -318,7 +323,7 @@ document.querySelectorAll('input[name=kind]').forEach(r => { r.onchange = showKi
 $('eOp').onchange = showKind;
 $('saveRule').onclick = saveRule; $('cancelRule').onclick = closeEditor;
 $('tryBtn').onclick = tryRules; $('pubBtn').onclick = publish;
-$('applyJson').onclick = () => { try { draft = JSON.parse($('json').value); draft.rules = draft.rules || []; $('jsonErr').textContent = ''; changed(); } catch (e) { $('jsonErr').textContent = l('badJson'); } };
+$('applyJson').onclick = () => { try { const j = JSON.parse($('json').value); j.rules = j.rules || []; draft = j; draft.rules = draft.rules || []; $('jsonErr').textContent = ''; changed(); } catch (e) { $('jsonErr').textContent = l('badJson'); } };
 
 start(onContext);
 </script>

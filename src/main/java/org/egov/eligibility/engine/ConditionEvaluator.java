@@ -280,7 +280,7 @@ public final class ConditionEvaluator {
 			case "lessThanOrEqual" -> order(actual, expected, cmp -> cmp <= 0);
 			case "between" -> between(actual, expected);
 			case "in" -> inList(actual, expected);
-			case "notIn" -> inList(actual, expected).negate();
+			case "notIn" -> notInList(actual, expected);
 			case "contains" -> contains(actual, expected);
 			default -> Tri.UNKNOWN;
 		};
@@ -344,6 +344,10 @@ public final class ConditionEvaluator {
 		if (cmp != null) {
 			return Tri.of(cmp == 0);
 		}
+		if (isGroup(actual) != isGroup(expected)) {
+			// A list compared with a single value: the wrong type, so not a yes or no.
+			return Tri.UNKNOWN;
+		}
 		// Yes/no matching only when one side really is a boolean (a checkbox), so enum codes such as "NO" and
 		// "no" stay different values.
 		if (actual instanceof Boolean || expected instanceof Boolean) {
@@ -354,6 +358,10 @@ public final class ConditionEvaluator {
 			}
 		}
 		return Tri.of(text(actual).equals(text(expected)));
+	}
+
+	private static boolean isGroup(Object v) {
+		return v instanceof Collection<?> || v instanceof Map<?, ?>;
 	}
 
 	private interface CmpTest {
@@ -396,6 +404,19 @@ public final class ConditionEvaluator {
 			}
 		}
 		return Tri.FALSE;
+	}
+
+	/** A multi-select answer is "not in" the list when none of the chosen options is in it. */
+	private Tri notInList(Object actual, Object expected) {
+		if (actual instanceof Collection<?> many) {
+			for (Object one : many) {
+				if (inList(one, expected) != Tri.FALSE) {
+					return inList(one, expected).negate();
+				}
+			}
+			return Tri.TRUE;
+		}
+		return inList(actual, expected).negate();
 	}
 
 	private Tri contains(Object actual, Object expected) {

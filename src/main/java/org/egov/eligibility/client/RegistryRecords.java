@@ -1,8 +1,10 @@
 package org.egov.eligibility.client;
 
+import org.egov.eligibility.client.RecordLookup.Answer;
+
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -52,16 +54,24 @@ final class RegistryRecords {
 		return true;
 	}
 
-	static boolean anyActive(List<?> records, Map<String, Object> match, LocalDate day) {
+	/** FOUND, NOT_FOUND, or UNAVAILABLE when a matching record has a date that cannot be read. */
+	static Answer find(List<?> records, Map<String, Object> match, LocalDate day) {
+		Answer answer = Answer.NOT_FOUND;
 		for (Object r : records) {
-			if (r instanceof Map<?, ?> m && matches(m, match) && activeOn(m, day)) {
-				return true;
+			try {
+				if (r instanceof Map<?, ?> m && matches(m, match) && activeOn(m, day)) {
+					return Answer.FOUND;
+				}
+			}
+			catch (DateTimeException e) {
+				answer = Answer.UNAVAILABLE;
 			}
 		}
-		return false;
+		return answer;
 	}
 
-	private static LocalDate date(Object v) {
+	/** The day, or null when none is given. Throws {@link DateTimeException} when it cannot be read. */
+	static LocalDate date(Object v) {
 		if (v == null) {
 			return null;
 		}
@@ -72,11 +82,6 @@ final class RegistryRecords {
 		if (s.isEmpty()) {
 			return null;
 		}
-		try {
-			return s.length() == 10 ? LocalDate.parse(s) : OffsetDateTime.parse(s).toLocalDate();
-		}
-		catch (RuntimeException e) {
-			return null;
-		}
+		return LocalDate.parse(s.length() > 10 ? s.substring(0, 10) : s);
 	}
 }

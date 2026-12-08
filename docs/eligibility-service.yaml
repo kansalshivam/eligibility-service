@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: DIGIT Eligibility Service
-  version: 0.2.1
+  version: 0.2.2
   description: |
     The eligibility building block for DIGIT 3.0. Given a service's rule set (an LnP licence type or a DIGIT Studio
     service) and an applicant's answers, answers ELIGIBLE, NOT_ELIGIBLE or NEEDS_CHECK, rule by rule, with a plain
@@ -277,7 +277,7 @@ paths:
                 type: object
                 properties:
                   block: { type: string, example: eligibility }
-                  blockVersion: { type: string, example: 0.2.1 }
+                  blockVersion: { type: string, example: 0.2.2 }
                   contractVersion: { type: string, example: '1.0' }
                   pluginPath: { type: string }
                   worksAt: { type: array, items: { type: string } }
@@ -328,7 +328,7 @@ components:
         - ELIGIBILITY_HEADER_MISSING: the header X-Tenant-ID is missing
         - ELIGIBILITY_BAD_REQUEST: the body or a parameter could not be read
         - ELIGIBILITY_RULESET_REQUIRED: no rule set or service was given
-        - ELIGIBILITY_RULESET_INVALID: the rule set has errors (_try and _publish)
+        - ELIGIBILITY_RULESET_INVALID: the rule set has errors, so it is not run or published
       content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
     NotFound:
       description: |
@@ -392,14 +392,14 @@ components:
             action: { type: string, nullable: true, example: ACTION_1 }
             outcome: { type: string, enum: [ELIGIBLE, NOT_ELIGIBLE, NEEDS_CHECK, NOT_CHECKED] }
             flaggedForOfficer: { type: boolean }
-            blockVersion: { type: string, example: 0.2.1 }
+            blockVersion: { type: string, example: 0.2.2 }
             checkedAt: { type: string, format: date-time, description: Not with NOT_CHECKED }
             ruleSet: { type: object, description: Not with NOT_CHECKED, properties: { code: { type: string }, version: { type: integer } } }
             settingsNotes: { type: array, items: { type: string }, description: 'Settings of the step that were wrong, and what was used' }
             error:
               type: string
               description: Only with NOT_CHECKED
-              enum: [ELIGIBILITY_RULESET_NOT_FOUND, ELIGIBILITY_SETTINGS_INVALID, ELIGIBILITY_RULES_UNAVAILABLE, ELIGIBILITY_INTERNAL_ERROR]
+              enum: [ELIGIBILITY_RULESET_NOT_FOUND, ELIGIBILITY_RULESET_INVALID, ELIGIBILITY_SETTINGS_INVALID, ELIGIBILITY_RULES_UNAVAILABLE, ELIGIBILITY_INTERNAL_ERROR]
             reasons: { type: array, items: { type: string } }
             eligibility: { $ref: '#/components/schemas/CheckResult' }
         reasons: { type: array, items: { type: string }, description: Same as data.reasons (kept for earlier callers) }

@@ -83,6 +83,21 @@ class DigitRegistryLookupTest {
 	}
 
 	@Test
+	void whatCannotBeReadIsUnavailableNeverAYesOrNo() throws Exception {
+		String full = "{\"data\":[" + "{\"data\":{\"k\":\"other\"}},".repeat(19) + "{\"data\":{\"k\":\"other\"}}]}";
+		for (String body : new String[] { "{\"data\":[{\"effectiveTo\":\"soon\",\"data\":{\"k\":\"v\"}}]}", "{}",
+				"{\"data\":{}}", full }) {
+			String url = start(200, body, 0, null);
+			assertThat(new DigitRegistryLookup(url, Duration.ofSeconds(2)).find(CALLER, "s", Map.of("k", "v"),
+					LocalDate.parse("2026-12-01"))).as(body).isEqualTo(Answer.UNAVAILABLE);
+			stop();
+		}
+		String ended = start(200, "{\"data\":[{\"effectiveTo\":\"2026-06-01T00:00:00\",\"data\":{\"k\":\"v\"}}]}", 0, null);
+		assertThat(new DigitRegistryLookup(ended, Duration.ofSeconds(2)).find(CALLER, "s", Map.of("k", "v"),
+				LocalDate.parse("2026-12-01"))).as("end date without a time zone").isEqualTo(Answer.NOT_FOUND);
+	}
+
+	@Test
 	void emptyResultIsNotFound() throws Exception {
 		String url = start(200, "{\"data\":[]}", 0, null);
 		assertThat(new DigitRegistryLookup(url, Duration.ofSeconds(2)).find(CALLER, "s", Map.of("k", "v"), null))

@@ -47,9 +47,11 @@ public final class FieldsNeeded {
 				walk(r.check(), id, usedBy);
 				if (r.record() != null) {
 					if (r.record().match() != null) {
-						r.record().match().values().forEach(v -> addRef(v, id, usedBy));
+						r.record().match().values().forEach(v -> add(ConditionEvaluator.stripRef(v), id, usedBy));
 					}
-					addRef(r.record().activeOn(), id, usedBy);
+					if (!"$today".equals(r.record().activeOn())) {
+						add(ConditionEvaluator.stripRef(r.record().activeOn()), id, usedBy);
+					}
 				}
 			}
 		}

@@ -53,6 +53,7 @@ public class EligibilityController {
 			@RequestHeader(value = "Authorization", required = false) String authorization,
 			@RequestBody CheckRequest request) {
 		RuleSet rs = resolve(tenantId, request.ruleSetCode(), request.ruleSetVersion(), request.serviceCode());
+		RuleSetValidator.requireValid(rs);
 		return engine.check(rs, ContactFields.without(request.answers()), request.modeOrDefault(), request.locale(),
 				new Caller(tenantId, userId, authorization));
 	}
@@ -163,13 +164,7 @@ public class EligibilityController {
 		if (request.ruleSet() == null) {
 			throw new ApiException(400, "ELIGIBILITY_RULESET_REQUIRED", "Give the draft rule set.");
 		}
-		List<Finding> findings = RuleSetValidator.validate(request.ruleSet(), null);
-		if (RuleSetValidator.hasErrors(findings)) {
-			Finding first = findings.stream().filter(f -> "ERROR".equals(f.severity())).findFirst().orElseThrow();
-			throw new ApiException(400, "ELIGIBILITY_RULESET_INVALID",
-					"The draft has errors; first: " + (first.ruleId() == null ? "" : first.ruleId() + ": ")
-							+ first.message());
-		}
+		RuleSetValidator.requireValid(request.ruleSet());
 		return engine.check(request.ruleSet(), ContactFields.without(request.answers()), Mode.PRECHECK, request.locale(),
 				new Caller(tenantId, userId, authorization));
 	}

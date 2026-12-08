@@ -17,14 +17,14 @@ import java.util.Map;
  * {@code filters}, the caller's own token, {@code X-Tenant-ID} and {@code X-User-ID} (the same headers LnP's
  * institution check sends). The registry decides access; this service only reads the yes/no from the result.
  *
- * <p>Any failure (not reachable, 4xx, 5xx, timeout) answers {@link Answer#UNAVAILABLE}, so the rule becomes
+ * <p>Any failure (not reachable, 4xx, 5xx, timeout, an answer that cannot be read) answers {@link Answer#UNAVAILABLE}, so the rule becomes
  * "a person needs to check" and the application is never blocked or passed because a registry was down.
  */
 public class DigitRegistryLookup implements RecordLookup {
 
 	private static final Logger log = LoggerFactory.getLogger(DigitRegistryLookup.class);
 
-	/** How many candidate records to read per question; matching records beyond this are not needed for yes/no. */
+	/** How many records to read per question. */
 	private static final int PAGE = 20;
 
 	private final RestClient client;
@@ -57,11 +57,18 @@ public class DigitRegistryLookup implements RecordLookup {
 				.body(Map.of("filters", match, "limit", PAGE, "offset", 0))
 				.retrieve()
 				.body(Map.class);
-			Object data = body == null ? null : body.get("data");
-			if (!(data instanceof List<?> records)) {
+			if (body == null || !body.containsKey("data")) {
+				return Answer.UNAVAILABLE;
+			}
+			if (body.get("data") == null) {
 				return Answer.NOT_FOUND;
 			}
-			return RegistryRecords.anyActive(records, match, activeOn) ? Answer.FOUND : Answer.NOT_FOUND;
+			if (!(body.get("data") instanceof List<?> records)) {
+				return Answer.UNAVAILABLE;
+			}
+			Answer answer = RegistryRecords.find(records, match, activeOn);
+			// A full page without a match: there may be more records, so this is not a "no".
+			return answer == Answer.NOT_FOUND && records.size() >= PAGE ? Answer.UNAVAILABLE : answer;
 		}
 		catch (RuntimeException e) {
 			// Field values are not logged: they can be personal (a registration number names a business).

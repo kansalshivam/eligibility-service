@@ -77,6 +77,18 @@ class ConditionEvaluatorTest {
 	}
 
 	@Test
+	void notInFailsWhenAnyChosenOptionIsInTheList() {
+		assertThat(eval(leaf("t", "notIn", List.of("A", "B")), Map.of("t", List.of("C", "A")))).isEqualTo(Tri.FALSE);
+		assertThat(eval(leaf("t", "notIn", List.of("A", "B")), Map.of("t", List.of("C", "D")))).isEqualTo(Tri.TRUE);
+	}
+
+	@Test
+	void aListComparedWithOneValueIsUnknown() {
+		assertThat(eval(leaf("t", "equals", "A"), Map.of("t", List.of("A")))).isEqualTo(Tri.UNKNOWN);
+		assertThat(eval(leaf("t", "notEquals", "A"), Map.of("t", List.of("A")))).isEqualTo(Tri.UNKNOWN);
+	}
+
+	@Test
 	void nestedPathsAndBooleans() {
 		Map<String, Object> answers = Map.of("movementCategory", Map.of("selected", List.of("slaughter.cattle")),
 				"declaration", true, "yes", "yes");

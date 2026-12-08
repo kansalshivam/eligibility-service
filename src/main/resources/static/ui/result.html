@@ -58,7 +58,7 @@ async function onContext(ctx) {
     // The block answered but could not run the rules (for example none set up): "not checked", with its reason.
     if (ctx.result?.outcome === 'NOT_CHECKED') { notChecked(ctx, l('notCheckedReason') + ': ' + (ctx.result.reasons || []).join(' ')); return; }
     // No stored result at all: the check did not answer when the action ran. Never shown as "not eligible".
-    if (ctx.application) { notChecked(ctx, l('notCheckedWhy')); return; }
+    if (ctx.application || ctx.result === null) { notChecked(ctx, l('notCheckedWhy')); return; }
     $('out').className = 'note'; $('out').textContent = state.framed ? l('waiting') : l('standalone');
   } catch (e) {
     $('out').innerHTML = '<p class="err">' + esc(e.message) + '</p>';

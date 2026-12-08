@@ -8,6 +8,7 @@ Starts the built jar twice on a free local port (nothing outside this machine is
 
 Exit code 1 if any check fails.
 """
+import json
 import os
 import pathlib
 import shutil
@@ -57,6 +58,31 @@ def stop(proc):
         proc.wait(15)
     except subprocess.TimeoutExpired:
         proc.kill()
+
+
+def editing_keeps_the_rule(page, base):
+    """Changing only a rule's words or number must not drop the parts the form does not show."""
+    page.goto(base + "/ui/rules.html", wait_until="networkidle")
+    page.locator(".rulecard").first.wait_for()
+    under5 = {"field": "age", "op": "lessThan", "value": 5}
+    checks = [{"field": "people", "fn": "count", "where": under5, "op": "greaterThan", "value": 0},
+              {"field": "people", "fn": "sum", "of": "income", "op": "lessThan", "value": 100}]
+    rules = [{"id": f"R{i}", "kind": "ANSWER", "label": {"text": {"en": "x"}}, "check": c} for i, c in enumerate(checks)]
+    page.locator("details summary").first.click()
+    page.fill("#json", json.dumps({"code": "T", "appliesTo": {"serviceCode": "T"}, "rules": rules}))
+    page.click("#applyJson")
+    for i in (0, 1):
+        page.click(f"[data-edit='{i}']")
+        page.fill("#eLabel", "new words")
+        page.click("#saveRule")
+    same = [r["check"] for r in json.loads(page.input_value("#json"))["rules"]]
+    record("editing a rule's words keeps its condition", same == checks)
+    for i in (0, 1):
+        page.click(f"[data-edit='{i}']")
+        page.fill("#eValue", "7")
+        page.click("#saveRule")
+    changed = [r["check"] for r in json.loads(page.input_value("#json"))["rules"]]
+    record("editing a rule's number changes only the number", changed == [dict(c, value=7) for c in checks])
 
 
 def journey(page, base):
@@ -213,6 +239,7 @@ def main():
                 b = p.chromium.launch()
                 page = b.new_page(viewport={"width": 1366, "height": 900})
                 journey(page, f"http://127.0.0.1:{port}/eligibility")
+                editing_keeps_the_rule(page, f"http://127.0.0.1:{port}/eligibility")
                 other_origin(b.new_page(), port, host_port, allowed=False)
                 b.close()
         finally:

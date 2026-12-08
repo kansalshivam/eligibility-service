@@ -32,6 +32,9 @@ public class LnpLicenceLookup implements RecordLookup {
 
 	public static final String PREFIX = "lnp:";
 
+	/** How many licences to read per question. */
+	private static final int PAGE = 5;
+
 	private final RestClient client;
 
 	public LnpLicenceLookup(String baseUrl, Duration timeout) {
@@ -53,7 +56,7 @@ public class LnpLicenceLookup implements RecordLookup {
 		body.put("certificateNumber", String.valueOf(number).trim());
 		body.put("certificateTypeCode", type);
 		body.put("page", 0);
-		body.put("size", 5);
+		body.put("size", PAGE);
 		try {
 			Map<?, ?> response = client.post()
 				.uri("/license/certificate-types/{type}/certificates/search", type)
@@ -70,16 +73,22 @@ public class LnpLicenceLookup implements RecordLookup {
 				.body(body)
 				.retrieve()
 				.body(Map.class);
-			Object list = response == null ? null : response.get("certificates");
-			if (!(list instanceof List<?> certificates)) {
+			if (response == null || !response.containsKey("certificates")) {
+				return Answer.UNAVAILABLE;
+			}
+			if (response.get("certificates") == null) {
 				return Answer.NOT_FOUND;
+			}
+			if (!(response.get("certificates") instanceof List<?> certificates)) {
+				return Answer.UNAVAILABLE;
 			}
 			for (Object c : certificates) {
 				if (c instanceof Map<?, ?> cert && valid(cert, String.valueOf(number).trim(), activeOn)) {
 					return Answer.FOUND;
 				}
 			}
-			return Answer.NOT_FOUND;
+			// A full page without a match: there may be more licences, so this is not a "no".
+			return certificates.size() >= PAGE ? Answer.UNAVAILABLE : Answer.NOT_FOUND;
 		}
 		catch (RuntimeException e) {
 			log.warn("LnP licence lookup unavailable: type={} cause={}", type, e.getClass().getSimpleName());
@@ -97,23 +106,11 @@ public class LnpLicenceLookup implements RecordLookup {
 		if (day == null) {
 			return true;
 		}
-		LocalDate from = date(cert.get("validFrom"));
-		LocalDate until = date(cert.get("validUntil"));
+		LocalDate from = RegistryRecords.date(cert.get("validFrom"));
+		LocalDate until = RegistryRecords.date(cert.get("validUntil"));
 		if (from != null && from.isAfter(day)) {
 			return false;
 		}
 		return until == null || !until.isBefore(day);
-	}
-
-	private static LocalDate date(Object v) {
-		if (v == null || String.valueOf(v).isBlank()) {
-			return null;
-		}
-		try {
-			return LocalDate.parse(String.valueOf(v).substring(0, 10));
-		}
-		catch (RuntimeException e) {
-			return null;
-		}
 	}
 }

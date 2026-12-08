@@ -29,6 +29,11 @@ Open http://localhost:8080/eligibility/demo/index.html. It is a made-up product 
 
 ## Where is everything?
 
+**Read only your part.** Product manager: this page down to here, and [one application](#what-happens-to-one-application).
+DevOps: [set it up](#set-it-up-on-a-digit-cluster-in-5-steps) and [settings](#settings).
+Frontend: [show the screens](#show-the-screens).
+Developers: [Studio](#connect-it-to-digit-studio), [LnP](#connect-it-to-lnp), [APIs](#the-apis) and [code](#what-is-in-the-code).
+
 | I want | Open |
 |---|---|
 | To write or change rules | [ADD-A-RULE.md](ADD-A-RULE.md), no coding |
@@ -62,8 +67,8 @@ The cluster must already have MDMS v2, the DIGIT Registry, the Kong gateway and 
 **1. Build the image and push it.**
 
 ```
-docker build -t your-registry/eligibility-service:0.2.1 .
-docker push your-registry/eligibility-service:0.2.1
+docker build -t your-registry/eligibility-service:0.2.2 .
+docker push your-registry/eligibility-service:0.2.2
 ```
 
 **2. Install it.** The chart uses DIGIT's common chart, like Studio's calculator service. The image tag is the chart's `appVersion`.
@@ -102,6 +107,7 @@ The answer has `"outcome":"NOT_ELIGIBLE"` and the reason.
 | You see | Check |
 |---|---|
 | `ELIGIBILITY_RULESET_NOT_FOUND` | the account in `X-Tenant-ID`, the service code, the version, and that step 4 was done for this account |
+| `ELIGIBILITY_RULESET_INVALID` | the rules have a mistake, so they are not run. The message names the first one; the rule screen shows all |
 | `ELIGIBILITY_RULES_UNAVAILABLE` (503, or "not checked" in Studio) | MDMS can't be reached or refused the call: `MDMS_SERVICE_HOST` and the log |
 | `ELIGIBILITY_HEADER_MISSING` | send the header `X-Tenant-ID` |
 | `ELIGIBILITY_PUBLISH_OFF` | normal with MDMS: copy the rules from the screen and load them (step 4) |
@@ -137,7 +143,7 @@ The four possible outcomes:
 | `ELIGIBLE` | every rule that applies is met |
 | `NOT_ELIGIBLE` | at least one rule is not met |
 | `NEEDS_CHECK` | nothing failed, but an officer must look at something |
-| `NOT_CHECKED` | the rules could not be run (none set up, wrong version, MDMS down). **Not the same as not eligible.** Only Studio's address gives this one |
+| `NOT_CHECKED` | the rules could not be run (none set up, wrong version, a mistake in them, MDMS down). **Not the same as not eligible.** Only Studio's address gives this one |
 
 ## Connect it to DIGIT Studio
 
@@ -331,12 +337,13 @@ Java 25, Spring Boot 4.1.1, under `src/main/java/org/egov/eligibility`:
 
 Playwright: `pip install playwright`, then `playwright install chromium`. The tests use only your own computer.
 
-Without Docker: `./mvnw package`, then `java -jar target/eligibility-service-0.2.1.jar`.
+Without Docker: `./mvnw package`, then `java -jar target/eligibility-service-0.2.2.jar`.
 
 ## Limits
 
 - Not connected to Studio or LnP yet, and this version has not been run with a real MDMS, Registry, LnP or Kong.
 - With MDMS, the rule screen can't publish yet. Copy the JSON from the screen, raise `version`, and load it (step 4).
+- "Today" in a rule is the date in UTC, so near midnight it can differ from the local date.
 - Rules published to a folder are seen by that one pod only, so use MDMS on a cluster.
 - Reading the rules from MDMS is not part of `LOOKUP_BUDGET`; `MDMS_TIMEOUT` limits it.
 - The example rules show how it works. Check them with the office that owns the law before real use.

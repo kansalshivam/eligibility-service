@@ -6,6 +6,7 @@ import org.egov.eligibility.dto.Model.Rule;
 import org.egov.eligibility.dto.Model.RuleKind;
 import org.egov.eligibility.dto.Model.RuleSet;
 import org.egov.eligibility.dto.Model.Text;
+import org.egov.eligibility.exception.ApiException;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -137,6 +138,16 @@ public final class RuleSetValidator {
 			.toList();
 	}
 
+	/** Stops rules with errors from being run: {@code ELIGIBILITY_RULESET_INVALID} with the first error. */
+	public static void requireValid(RuleSet rs) {
+		for (Finding f : validate(rs, null)) {
+			if ("ERROR".equals(f.severity())) {
+				throw new ApiException(400, "ELIGIBILITY_RULESET_INVALID", "The rules have errors; first: "
+						+ (f.ruleId() == null ? "" : f.ruleId() + ": ") + f.message());
+			}
+		}
+	}
+
 	public static boolean hasErrors(List<Finding> findings) {
 		return findings.stream().anyMatch(f -> "ERROR".equals(f.severity()));
 	}
@@ -152,10 +163,13 @@ public final class RuleSetValidator {
 
 	private static void checkCondition(String id, String where, Condition c, int depth, Set<String> formFields,
 			List<Finding> out) {
-		if (depth > MAX_DEPTH) {
+		if (c == null) {
+			out.add(error(id, where + " has an empty condition."));
+			return;
+		}
+		if (depth == MAX_DEPTH + 1) {
 			out.add(warning(id, where + " is nested more than " + MAX_DEPTH
 					+ " levels deep: split it into separate rules so each result has a clear cause."));
-			return;
 		}
 		int groups = (c.all() != null ? 1 : 0) + (c.any() != null ? 1 : 0) + (c.not() != null ? 1 : 0)
 				+ (c.anyItem() != null ? 1 : 0) + (c.everyItem() != null ? 1 : 0);
@@ -200,6 +214,9 @@ public final class RuleSetValidator {
 			}
 			if ("sum".equals(c.fn()) && blank(c.of())) {
 				out.add(error(id, where + ": 'sum' needs 'of' (the number to add up on each item)."));
+			}
+			if (ContactFields.isContact(c.of())) {
+				out.add(contact(id, c.of()));
 			}
 			if (ConditionEvaluator.UNARY.contains(c.op())) {
 				out.add(error(id, where + ": a computed value needs a comparison such as greaterThanOrEqual."));

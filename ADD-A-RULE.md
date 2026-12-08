@@ -88,7 +88,7 @@ Not sure? Use `PERSON`. An officer then checks it.
 | `greaterThan`, `greaterThanOrEqual` | more than, at least |
 | `lessThan`, `lessThanOrEqual` | less than, at most |
 | `between` | from and to, both included: `"value": [1, 5]` |
-| `in`, `notIn` | is one of, is not one of: `"value": ["SHOP", "MARKET"]` |
+| `in`, `notIn` | is one of, is not one of: `"value": ["SHOP", "MARKET"]`. With several choices ticked: all of them are, none of them is |
 | `contains` | a list or text includes the value |
 | `isEmpty`, `isNotEmpty` | not given, given |
 | `isTrue`, `isFalse` | yes, no |

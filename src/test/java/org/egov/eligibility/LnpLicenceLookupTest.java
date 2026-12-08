@@ -108,6 +108,16 @@ class LnpLicenceLookupTest {
 	}
 
 	@Test
+	void whatCannotBeReadIsUnavailable() throws Exception {
+		String other = cert("FO-2", "APPROVED", null, null);
+		for (String body : new String[] { "{}", "{\"certificates\":[" + cert("FO-1", "APPROVED", null, "31/12/2025") + "]}",
+				"{\"certificates\":[" + String.join(",", java.util.Collections.nCopies(5, other)) + "]}" }) {
+			assertThat(ask(body, "FO-1")).as(body).isEqualTo(Answer.UNAVAILABLE);
+			stop();
+		}
+	}
+
+	@Test
 	void lnpErrorsAreUnavailable() throws Exception {
 		String url = start(403, "{\"Errors\":[]}", null);
 		assertThat(new LnpLicenceLookup(url, Duration.ofSeconds(2)).find(CALLER, "lnp:X",

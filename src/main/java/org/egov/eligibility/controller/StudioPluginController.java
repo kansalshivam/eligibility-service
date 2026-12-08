@@ -12,6 +12,7 @@ import org.egov.eligibility.engine.AnswerPath;
 import org.egov.eligibility.engine.ContactFields;
 import org.egov.eligibility.engine.EligibilityEngine;
 import org.egov.eligibility.engine.FieldsNeeded;
+import org.egov.eligibility.engine.RuleSetValidator;
 import org.egov.eligibility.client.RecordLookup.Caller;
 import org.egov.eligibility.dto.Model.CheckResult;
 import org.egov.eligibility.dto.Model.Mode;
@@ -143,6 +144,7 @@ public class StudioPluginController {
 						+ (version == null ? "." : " with version " + version + "."));
 			}
 			RuleSet rs = found.get();
+			RuleSetValidator.requireValid(rs);
 			result = engine.check(rs, answersFrom(request.application(), request.inputs(), rs), Mode.SUBMIT,
 					str(config.get("locale")), new Caller(tenantId, userIdFrom(request.requestInfo()),
 							accessOf(authorization, request.requestInfo())));
