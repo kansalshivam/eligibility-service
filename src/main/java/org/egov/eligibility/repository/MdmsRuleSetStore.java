@@ -1,16 +1,20 @@
 package org.egov.eligibility.repository;
 
+import org.egov.eligibility.dto.Model.Published;
 import org.egov.eligibility.dto.Model.RuleSet;
 import org.egov.eligibility.exception.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -72,9 +76,86 @@ public class MdmsRuleSetStore implements RuleSetStore {
 	}
 
 	@Override
+	public boolean canPublish() {
+		return true;
+	}
+
+	@Override
 	public String publishNote() {
-		return "Rules are kept in MDMS, so this screen cannot publish them. Copy the rules as JSON, raise the version and load "
-				+ "them into MDMS (deploy/mdms/load.py).";
+		return "Each publish adds a new version in MDMS. Published versions are never changed.";
+	}
+
+	/**
+	 * Adds the rule set to MDMS as the next version for the account: one higher than any version of that code that MDMS's
+	 * search returns for the account, switched-off ones included when the search returns them. MDMS refuses a second record with the same
+	 * code and version (the schema's {@code x-unique}); if someone published at the same moment, the versions are read
+	 * again and the write is tried once more. The write carries the publisher's own login and user id, so MDMS's own
+	 * access check and audit apply to that person.
+	 */
+	@Override
+	public RuleSet publish(String tenantId, RuleSet ruleSet, Published published, String authorization) {
+		RuleSetStore.requireSafeIds(tenantId, ruleSet.code());
+		for (int attempt = 1; ; attempt++) {
+			int next = highestVersion(tenantId, ruleSet.code()) + 1;
+			RuleSet saved = ruleSet.asPublished(next, tenantId, published);
+			Map<String, Object> record = new LinkedHashMap<>();
+			record.put("tenantId", tenantId);
+			record.put("schemaCode", SCHEMA_CODE);
+			record.put("data", json.convertValue(saved, Map.class));
+			record.put("isActive", true);
+			try {
+				client.post()
+					.uri("/mdms-v2/v2")
+					.contentType(MediaType.APPLICATION_JSON)
+					.headers(h -> {
+						h.set("X-Tenant-ID", tenantId);
+						h.set("X-Client-ID", clientId);
+						h.set("X-User-ID", published != null && published.by() != null ? published.by() : userId);
+						if (authorization != null && !authorization.isBlank()) {
+							h.set("Authorization", authorization);
+						}
+					})
+					.body(Map.of("Mdms", List.of(record)))
+					.retrieve()
+					.toBodilessEntity();
+				return saved;
+			}
+			catch (RestClientResponseException e) {
+				boolean duplicate = e.getStatusCode().value() == 409
+						|| e.getResponseBodyAsString().toUpperCase(java.util.Locale.ROOT).contains("DUPLICATE");
+				if (duplicate && attempt < 2) {
+					continue;
+				}
+				if (duplicate) {
+					throw new ApiException(409, "ELIGIBILITY_PUBLISH_CONFLICT",
+							"Someone else published these rules at the same moment. Open them again and publish once more.");
+				}
+				log.warn("MDMS refused the rule set {} v{}: HTTP {}", ruleSet.code(), next, e.getStatusCode().value());
+				throw new ApiException(503, "ELIGIBILITY_PUBLISH_FAILED", "MDMS refused to save the rules (HTTP "
+						+ e.getStatusCode().value() + "). Nothing was saved.");
+			}
+			catch (RuntimeException e) {
+				log.warn("rule set {} could not be written to MDMS: {}", ruleSet.code(), e.getClass().getSimpleName());
+				throw new ApiException(503, "ELIGIBILITY_PUBLISH_FAILED",
+						"MDMS could not be reached to save the rules. It may or may not have been saved: open the rules again "
+								+ "to see the newest version before publishing again.");
+			}
+		}
+	}
+
+	/** The highest version of {@code code} in the account's search results, active or not; 0 when there is none. */
+	private int highestVersion(String tenantId, String code) {
+		int max = 0;
+		for (Object r : records(tenantId)) {
+			if (r instanceof Map<?, ?> m && m.get("data") instanceof Map<?, ?> data && code.equals(data.get("code"))) {
+				Object t = data.get("tenantId");
+				boolean applies = t == null || "*".equals(t) || tenantId.equals(t);
+				if (applies && data.get("version") instanceof Number v) {
+					max = Math.max(max, v.intValue());
+				}
+			}
+		}
+		return max;
 	}
 
 	private List<RuleSet> load(String tenantId) {

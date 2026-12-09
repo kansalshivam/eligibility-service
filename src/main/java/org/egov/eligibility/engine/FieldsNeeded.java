@@ -66,6 +66,66 @@ public final class FieldsNeeded {
 		return out;
 	}
 
+	/**
+	 * Every field path the rules read, including the fields of list items, written as {@code list.itemField} (for
+	 * example {@code householdMembers.disability}), each with the rules that read it. Used to check the field policy;
+	 * {@link #of} stays the list a caller sends.
+	 */
+	public static Map<String, Set<String>> allPaths(RuleSet ruleSet) {
+		Map<String, Set<String>> usedBy = new LinkedHashMap<>();
+		if (ruleSet == null || ruleSet.rules() == null) {
+			return usedBy;
+		}
+		for (NeededField f : of(ruleSet)) {
+			usedBy.computeIfAbsent(f.field(), k -> new LinkedHashSet<>()).addAll(f.usedBy());
+		}
+		for (Rule r : ruleSet.rules()) {
+			if (r != null) {
+				items(r.when(), r.id(), usedBy);
+				if (r.kind() != RuleKind.PERSON) {
+					items(r.check(), r.id(), usedBy);
+				}
+			}
+		}
+		return usedBy;
+	}
+
+	/** Adds the item fields read inside list conditions, prefixed with the list's path. */
+	private static void items(Condition c, String ruleId, Map<String, Set<String>> usedBy) {
+		if (c == null) {
+			return;
+		}
+		if (c.all() != null) {
+			c.all().forEach(child -> items(child, ruleId, usedBy));
+		}
+		if (c.any() != null) {
+			c.any().forEach(child -> items(child, ruleId, usedBy));
+		}
+		items(c.not(), ruleId, usedBy);
+		ItemCondition list = c.anyItem() != null ? c.anyItem() : c.everyItem();
+		if (list != null && list.list() != null) {
+			prefixed(ConditionEvaluator.stripRef(list.list()), list.where(), ruleId, usedBy);
+		}
+		if (c.fn() != null && c.field() != null) {
+			String listPath = ConditionEvaluator.stripRef(c.field());
+			if (c.of() != null && !c.of().isBlank()) {
+				add(listPath + "." + c.of(), ruleId, usedBy);
+			}
+			prefixed(listPath, c.where(), ruleId, usedBy);
+		}
+	}
+
+	private static void prefixed(String listPath, Condition where, String ruleId, Map<String, Set<String>> usedBy) {
+		if (where == null) {
+			return;
+		}
+		Rule onItem = new Rule(ruleId, RuleKind.ANSWER, null, null, null, where, null, null, null, null);
+		for (Map.Entry<String, Set<String>> e : allPaths(new RuleSet(null, null, null, null, null, List.of(onItem), null))
+			.entrySet()) {
+			add(listPath + "." + e.getKey(), ruleId, usedBy);
+		}
+	}
+
 	private static void walk(Condition c, String ruleId, Map<String, Set<String>> usedBy) {
 		if (c == null) {
 			return;

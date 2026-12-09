@@ -1,5 +1,6 @@
 package org.egov.eligibility.repository;
 
+import org.egov.eligibility.dto.Model.Published;
 import org.egov.eligibility.dto.Model.RuleSet;
 
 import java.util.List;
@@ -34,10 +35,22 @@ public interface RuleSetStore {
 
 	/**
 	 * Saves the rule set as a new version for the tenant (one higher than the newest), never overwriting a published
-	 * version, so results that name a version can always be explained.
+	 * version, so results that name a version can always be explained. {@code published} says who published it and is
+	 * saved with it; {@code authorization} is the publisher's own login, passed on to a store that checks access itself.
 	 */
-	default RuleSet publish(String tenantId, RuleSet ruleSet) {
+	default RuleSet publish(String tenantId, RuleSet ruleSet, Published published,
+			String authorization) {
 		throw new UnsupportedOperationException(publishNote());
+	}
+
+	/** Refuses a code or tenant id that could not be a safe file or record name. */
+	static void requireSafeIds(String tenantId, String code) {
+		if (code == null || !code.matches("[A-Za-z0-9_.-]{1,120}")) {
+			throw new IllegalArgumentException("A rule set code may use letters, digits, dot, dash and underscore only.");
+		}
+		if (tenantId == null || !tenantId.matches("[A-Za-z0-9_.-]{1,64}")) {
+			throw new IllegalArgumentException("A tenant id may use letters, digits, dot, dash and underscore only.");
+		}
 	}
 
 	/** Shared picking logic: tenant-specific rule sets win over shared ones ({@code tenantId} null or "*"). */

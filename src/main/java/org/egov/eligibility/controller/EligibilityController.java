@@ -1,6 +1,7 @@
 package org.egov.eligibility.controller;
 
-import org.egov.eligibility.engine.ContactFields;
+import org.egov.eligibility.config.PublishAccess;
+import org.egov.eligibility.engine.FieldPolicy;
 import org.egov.eligibility.engine.EligibilityEngine;
 import org.egov.eligibility.engine.FieldsNeeded;
 import org.egov.eligibility.engine.RuleSetValidator;
@@ -10,8 +11,12 @@ import org.egov.eligibility.dto.Model.CheckRequest;
 import org.egov.eligibility.dto.Model.CheckResult;
 import org.egov.eligibility.dto.Model.Finding;
 import org.egov.eligibility.dto.Model.Mode;
+import org.egov.eligibility.dto.Model.Published;
 import org.egov.eligibility.dto.Model.RuleSet;
 import org.egov.eligibility.repository.RuleSetStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,25 +27,39 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * The eligibility API. Behind the DIGIT gateway, which authenticates callers; this service passes the caller's own
- * token and ids on to the registry, which checks access itself.
+ * token and ids on to the registry, which checks access itself. Publishing rules is the one write, and the block checks
+ * that login and role itself ({@link PublishAccess}).
  */
 @RestController
 @RequestMapping("/v1")
 public class EligibilityController {
 
+	private static final Logger log = LoggerFactory.getLogger(EligibilityController.class);
+
 	private final RuleSetStore store;
 
 	private final EligibilityEngine engine;
 
-	public EligibilityController(RuleSetStore store, EligibilityEngine engine) {
+	private final PublishAccess access;
+
+	private final Clock clock;
+
+	private final String blockVersion;
+
+	public EligibilityController(RuleSetStore store, EligibilityEngine engine, PublishAccess access, Clock clock,
+			@Value("${eligibility.block-version:dev}") String blockVersion) {
 		this.store = store;
 		this.engine = engine;
+		this.access = access;
+		this.clock = clock;
+		this.blockVersion = blockVersion;
 	}
 
 	/**
@@ -54,7 +73,7 @@ public class EligibilityController {
 			@RequestBody CheckRequest request) {
 		RuleSet rs = resolve(tenantId, request.ruleSetCode(), request.ruleSetVersion(), request.serviceCode());
 		RuleSetValidator.requireValid(rs);
-		return engine.check(rs, ContactFields.without(request.answers()), request.modeOrDefault(), request.locale(),
+		return engine.check(rs, FieldPolicy.withoutNeverRead(request.answers()), request.modeOrDefault(), request.locale(),
 				new Caller(tenantId, userId, authorization));
 	}
 
@@ -118,13 +137,22 @@ public class EligibilityController {
 	}
 
 	/**
-	 * Publishes a rule set from the rule editor as a new version for the account. It is validated first (against the
-	 * service's form when given) and refused while it has errors. Earlier versions stay as they were, so a result that
-	 * names a version can always be explained; a service picks up the new version only when its set-up points to it.
+	 * Publishes a rule set from the rule editor as a new version for the account. In order: publishing must be on for
+	 * this installation (409), the caller must be signed in with a publishing role (401/403; the account is the login's,
+	 * see {@link PublishAccess}), the rule set must have no errors (400), and a rule set that reads a field needing
+	 * approval needs an approver (403). Earlier versions stay as they were, so a result that names a version can always be
+	 * explained; a service picks up the new version only when its set-up points to it. Who published, with which role and
+	 * when is saved with the version and written to the log.
 	 */
 	@PostMapping("/rulesets/_publish")
-	public PublishResponse publish(@RequestHeader("X-Tenant-ID") String tenantId,
+	public PublishResponse publish(@RequestHeader(value = "X-Tenant-ID", required = false) String tenantId,
+			@RequestHeader(value = "Authorization", required = false) String authorization,
 			@RequestBody PublishRequest request) {
+		String off = !store.canPublish() ? store.publishNote() : access.offReason();
+		if (off != null) {
+			throw new ApiException(409, "ELIGIBILITY_PUBLISH_OFF", off);
+		}
+		PublishAccess.Publisher who = access.check(authorization, tenantId);
 		if (request.ruleSet() == null) {
 			throw new ApiException(400, "ELIGIBILITY_RULESET_REQUIRED", "Give the rule set to publish.");
 		}
@@ -136,11 +164,18 @@ public class EligibilityController {
 					"Fix the errors before publishing; first: " + (first.ruleId() == null ? "" : first.ruleId() + ": ")
 							+ first.message());
 		}
-		if (!store.canPublish()) {
-			throw new ApiException(409, "ELIGIBILITY_PUBLISH_OFF", store.publishNote());
+		List<String> sensitive = RuleSetValidator.sensitiveRead(request.ruleSet());
+		if (!sensitive.isEmpty() && !who.mayApproveSensitive()) {
+			throw new ApiException(403, "ELIGIBILITY_APPROVAL_NEEDED", "These rules read " + String.join(", ", sensitive)
+					+ ", which needs approval: a person with an approver role must publish them.");
 		}
+		Published published = new Published(who.userId(), who.role(), clock.instant(),
+				sensitive.isEmpty() ? null : who.userId(), blockVersion);
 		try {
-			RuleSet saved = store.publish(tenantId, request.ruleSet());
+			RuleSet saved = store.publish(who.tenantId(), request.ruleSet(), published, authorization);
+			// The audit line: no name, phone or email, only the user id from the login.
+			log.info("audit: rule set published account={} code={} version={} by={} role={} sensitiveFields={}",
+					who.tenantId(), saved.code(), saved.versionOrOne(), who.userId(), who.role(), sensitive);
 			return new PublishResponse(saved.code(), saved.versionOrOne(), findings);
 		}
 		catch (IllegalArgumentException e) {
@@ -165,7 +200,7 @@ public class EligibilityController {
 			throw new ApiException(400, "ELIGIBILITY_RULESET_REQUIRED", "Give the draft rule set.");
 		}
 		RuleSetValidator.requireValid(request.ruleSet());
-		return engine.check(request.ruleSet(), ContactFields.without(request.answers()), Mode.PRECHECK, request.locale(),
+		return engine.check(request.ruleSet(), FieldPolicy.withoutNeverRead(request.answers()), Mode.PRECHECK, request.locale(),
 				new Caller(tenantId, userId, authorization));
 	}
 

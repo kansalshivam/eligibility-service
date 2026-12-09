@@ -5,9 +5,11 @@
 - Creates the kind cluster "eligibility-test" if it is missing. Remove it later: kind delete cluster --name eligibility-test
 - Builds the image and loads it into kind. Nothing is pushed.
 - Adds what a DIGIT cluster already has: the namespace egov and the config map egov-service-host.
+- Checks that the chart refuses to install while no pods are named as allowed callers (the NetworkPolicy).
 - First installs with the chart's own settings (rules from MDMS) while MDMS is missing: the plug-in must still answer.
-- Then installs with the example rules and made-up records, and checks: health, APIs, screens, two replicas, a killed pod,
-  upgrade and rollback. Exit code 1 if any check fails.
+- Then installs with the example rules and made-up records, and checks: health, APIs, screens and their frame header,
+  publishing off until roles are set, that the NetworkPolicy lets in a listed pod and keeps out another, two replicas,
+  a killed pod, upgrade and rollback. Exit code 1 if any check fails.
 """
 import json
 import os
@@ -94,6 +96,10 @@ CLUSTER_VALUES = """
 global:
   containerRegistry: egovio
   domain: eligibility-test.local
+networkPolicy:
+  allowFrom:
+    - podLabels: { app: test-caller }
+uiAllowedHostOrigins: "https://studio.eligibility-test.local"
 """
 TEST_VALUES = CLUSTER_VALUES + """
 extraEnv:
@@ -108,6 +114,28 @@ GOOD = {"serviceCode": "ANIMAL_MOVEMENT", "mode": "SUBMIT", "locale": "en", "ans
     "movementCategory": {"selected": ["slaughter.cattle"]}, "originDistrict": "D1", "fromRestrictedZone": "NO",
     "movementDate": "2026-12-05", "transporterType": "COMMERCIAL_TRANSPORTER", "transporterRegNo": "MZ-TR-0001",
     "destinationPremisesType": "SLAUGHTERHOUSE", "destinationEstablishmentRegNo": "MZ-SH-0001"}}
+
+
+def headers_of(path):
+    with urllib.request.urlopen(BASE + path, timeout=10) as r:
+        return dict(r.headers)
+
+
+def from_pod(name, labels):
+    """Asks the service's health address from a short-lived pod with the given labels; True if it answered."""
+    kubectl("-n", NS, "delete", "pod", name, "--ignore-not-found", "--wait=true", timeout=120)
+    kubectl("-n", NS, "run", name, f"--image={IMAGE}", "--image-pull-policy=IfNotPresent", "--restart=Never",
+            f"--labels={labels}", "--command", "--", "wget", "-q", "-O", "-", "-T", "5",
+            "http://eligibility-service:8080/eligibility/actuator/health")
+    end = time.time() + 120
+    phase = ""
+    while time.time() < end:
+        phase = kubectl("-n", NS, "get", "pod", name, "-o", "jsonpath={.status.phase}").stdout.strip()
+        if phase in ("Succeeded", "Failed"):
+            break
+        time.sleep(2)
+    kubectl("-n", NS, "delete", "pod", name, "--ignore-not-found", "--wait=false")
+    return phase == "Succeeded"
 
 
 def api_checks(label):
@@ -128,15 +156,21 @@ def api_checks(label):
            and r["data"]["flaggedForOfficer"] is True and r["data"]["reasons"], f"http {s}, status {(r or {}).get('status')}")
     s, r = http("POST", "/v1/studio/_plugin", {"context": {"tenantId": "DEMO", "serviceCode": "ANIMAL_MOVEMENT",
                                                            "action": "SUBMIT", "triggeredBy": "ON_ACTION"},
-                                               "config": {"onNotEligible": "BLOCK"}, "application": {"serviceDetails": bad["answers"]}})
-    record(f"{label}: Studio plug-in stops the action when set to block", s == 422 and r["status"] == "FAILURE" and r["reasons"],
-           f"http {s}, status {(r or {}).get('status')}")
+                                               "config": {"mode": "STOP"}, "application": {"serviceDetails": bad["answers"]}})
+    record(f"{label}: Studio plug-in stops the action in stop mode", s == 422 and r["status"] == "FAILURE" and r["reasons"]
+           and list(r)[0] == "message", f"http {s}, status {(r or {}).get('status')}")
     s, r = http("GET", "/v1/info")
-    record(f"{label}: block info (contract version, screens)", s == 200 and r["contractVersion"] == "1.0" and len(r["screens"]) == 2,
-           f"status {s}")
+    record(f"{label}: block info (contract 1.1, screens, budget, step modes)", s == 200 and r["contractVersion"] == "1.1"
+           and len(r["screens"]) == 2 and r["lookupBudgetMs"] == 2500 and r["recommendedTimeoutMs"] == 5000
+           and [m["required"] for m in r["stepModes"]] == [False, True], f"status {s}")
+    record(f"{label}: publishing is off (file store, no folder, no roles)", s == 200 and r["canPublish"] is False,
+           (r or {}).get("publishNote", ""))
     for page in ("/ui/rules.html", "/ui/result.html", "/ui/block.js"):
         s, _ = http("GET", page)
         record(f"{label}: block screen served {page}", s == 200, f"status {s}")
+    csp = headers_of("/ui/rules.html").get("Content-Security-Policy", "")
+    record(f"{label}: screens may be framed only by the listed origin",
+           csp.startswith("frame-ancestors 'self' https://studio.eligibility-test.local;"), csp)
     s, r = http("GET", "/v1/rulesets", headers={"X-Tenant-ID": "DEMO"})
     record(f"{label}: the 4 example rule sets are loaded", s == 200 and len(r) == 4, f"{len(r) if isinstance(r, list) else r}")
     s, r = http("POST", "/v1/_check", {"answers": {}}, {})
@@ -170,6 +204,9 @@ def main():
         f.write(CLUSTER_VALUES)
 
     run([HELM, "dependency", "update", CHART], timeout=300)
+    refused = run([HELM, "template", "eligibility-service", CHART], check=False)
+    record("chart refuses to install with no allowed callers named", refused.returncode != 0
+           and "networkPolicy.allowFrom is empty" in refused.stderr, refused.stderr.strip()[:120])
     run([HELM, "--kube-context", f"kind-{CLUSTER}", "upgrade", "--install", "eligibility-service", CHART,
          "-n", NS, "-f", cluster_values, "--wait", "--timeout", "180s"], timeout=400)
     pf = port_forward()
@@ -178,6 +215,12 @@ def main():
         s, r = http("POST", "/v1/studio/_plugin", {"context": {"tenantId": "DEMO", "serviceCode": "CASHEW"}, "application": {}})
         record("MDMS missing: the plug-in still answers, not checked", s == 200 and r["data"]["outcome"] == "NOT_CHECKED"
                and r["data"]["error"] == "ELIGIBILITY_RULES_UNAVAILABLE", f"http {s}")
+        s, r = http("GET", "/v1/info")
+        record("the chart's own settings: publishing off until roles are set", s == 200 and r["canPublish"] is False
+               and "PUBLISH_ROLES" in r["publishNote"], (r or {}).get("publishNote", ""))
+        s, r = http("POST", "/v1/rulesets/_publish", {"ruleSet": {"code": "X"}}, {"X-Tenant-ID": "DEMO"})
+        record("the chart's own settings: a publish is refused", s == 409
+               and r["Errors"][0]["code"] == "ELIGIBILITY_PUBLISH_OFF", f"http {s}")
     finally:
         pf.kill()
 
@@ -196,6 +239,12 @@ def main():
     record("test override wins (file store, stand-in registry)",
            env.get("ELIGIBILITY_STORE", {}).get("value") == "file" and env.get("REGISTRY_MODE", {}).get("value") == "standin")
     record("liveness and readiness probes set", bool(c.get("livenessProbe")) and bool(c.get("readinessProbe")))
+    pol = json.loads(kubectl("-n", NS, "get", "networkpolicy", "eligibility-service", "-o", "json").stdout)
+    record("NetworkPolicy installed for the service's pods",
+           pol["spec"]["podSelector"]["matchLabels"] == {"app": "eligibility-service"}
+           and pol["spec"]["ingress"][0]["from"][0]["podSelector"]["matchLabels"] == {"app": "test-caller"})
+    record("a listed pod can call the service", from_pod("np-listed", "app=test-caller"))
+    record("an unlisted pod cannot call the service", not from_pod("np-unlisted", "app=someone-else"))
 
     pf = port_forward()
     try:

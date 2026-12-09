@@ -160,6 +160,48 @@
             }
           }
         }
+      },
+      "sensitiveFields": {
+        "type": "array",
+        "description": "Fields the rules read that need approval (identity numbers, street-level address or location, health), each with the reason the rules need it",
+        "items": {
+          "type": "object",
+          "required": [
+            "field",
+            "reason"
+          ],
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "published": {
+        "type": "object",
+        "description": "Saved by the block when this version is published from the rule screen: who (user id), with which role, when",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "sensitiveApprovedBy": {
+            "type": "string"
+          },
+          "blockVersion": {
+            "type": "string"
+          }
+        }
       }
     },
     "definitions": {

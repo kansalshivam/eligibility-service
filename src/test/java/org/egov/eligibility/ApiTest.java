@@ -127,7 +127,7 @@ class ApiTest {
 	}
 
 	@Test
-	void studioPluginWithoutRulesSaysNotCheckedInFlagModeAndStopsInStopMode() throws Exception {
+	void studioPluginWithoutRulesSaysNotCheckedAndStopsOnlyWhenTheServiceAsksForIt() throws Exception {
 		// Flag mode: a normal answer marked NOT_CHECKED, so the officer sees "not checked" and the host keeps a record
 		// (a failed optional step would only be logged and leave nothing).
 		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
@@ -138,9 +138,19 @@ class ApiTest {
 			.andExpect(jsonPath("$.data.flaggedForOfficer").value(true))
 			.andExpect(jsonPath("$.data.applicationNumber").value("A-1"))
 			.andExpect(jsonPath("$.data.reasons[0]").value(containsString("No eligibility rules")));
-		// Stop mode: the set-up mistake stops the action with the reason.
+		// Stop mode (both forms of the setting): a set-up mistake is not the applicant's fault, so by default the action
+		// goes on as "not checked" for the officer.
+		for (String stop : new String[] { "\"mode\":\"STOP\"", "\"onNotEligible\":\"BLOCK\"" }) {
+			mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"context\":{\"tenantId\":\"DEMO\",\"serviceCode\":\"NONE\"},\"config\":{" + stop + "},\"application\":{}}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("SUCCESS"))
+				.andExpect(jsonPath("$.data.outcome").value("NOT_CHECKED"))
+				.andExpect(jsonPath("$.data.flaggedForOfficer").value(true));
+		}
+		// Only onNotChecked BLOCK stops it, with the reason.
 		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
-			.content("{\"context\":{\"tenantId\":\"DEMO\",\"serviceCode\":\"NONE\"},\"config\":{\"onNotEligible\":\"BLOCK\"},\"application\":{}}"))
+			.content("{\"context\":{\"tenantId\":\"DEMO\",\"serviceCode\":\"NONE\"},\"config\":{\"mode\":\"STOP\",\"onNotChecked\":\"BLOCK\"},\"application\":{}}"))
 			.andExpect(status().is(422))
 			.andExpect(jsonPath("$.status").value("FAILURE"))
 			.andExpect(jsonPath("$.reasons[0]").value(containsString("No eligibility rules")));

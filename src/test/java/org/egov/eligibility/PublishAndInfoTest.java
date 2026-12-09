@@ -17,10 +17,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The rule editor's publish path and the block's info, with publishing switched on to a temporary folder. */
+/**
+ * The rule editor's publish path and the block's info, with publishing switched on to a temporary folder and no login
+ * (the set-up for one computer; the login itself is tested in {@link PublishLoginTest}).
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class PublishAndInfoTest {
@@ -32,6 +36,7 @@ class PublishAndInfoTest {
 	static void props(DynamicPropertyRegistry r) {
 		r.add("eligibility.publish-dir", () -> published.toString());
 		r.add("eligibility.ui.allowed-host-origins", () -> "https://studio.example.test, ");
+		r.add("eligibility.publish.login", () -> "none");
 	}
 
 	@Autowired
@@ -68,6 +73,17 @@ class PublishAndInfoTest {
 			assertThat(files.map(p -> p.getFileName().toString()).toList())
 				.contains("TESTTENANT.TEST_AGE_RULES.v1.json", "TESTTENANT.TEST_AGE_RULES.v2.json");
 		}
+		// Who published is kept with the version (here the no-login set-up for one computer).
+		assertThat(Files.readString(published.resolve("TESTTENANT.TEST_AGE_RULES.v1.json")))
+			.contains("\"published\"", "\"by\" : \"local\"", "\"at\"");
+	}
+
+	@Test
+	void theScreensMayOnlyBeFramedByTheListedOrigins() throws Exception {
+		mvc.perform(get("/ui/rules.html"))
+			.andExpect(status().isOk())
+			.andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'self' https://studio.example.test;")))
+			.andExpect(header().string("X-Content-Type-Options", "nosniff"));
 	}
 
 	@Test
@@ -87,7 +103,18 @@ class PublishAndInfoTest {
 		mvc.perform(get("/v1/info"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.block").value("eligibility"))
-			.andExpect(jsonPath("$.contractVersion").value("1.0"))
+			.andExpect(header().string("Content-Security-Policy",
+					"frame-ancestors 'self' https://studio.example.test; object-src 'none'; base-uri 'self'"))
+			.andExpect(jsonPath("$.contractVersion").value("1.1"))
+			.andExpect(jsonPath("$.lookupBudgetMs").value(2500))
+			.andExpect(jsonPath("$.rulesReadTimeoutMs").value(5000))
+			.andExpect(jsonPath("$.recommendedTimeoutMs").value(5000))
+			.andExpect(jsonPath("$.stepModes[0].mode").value("FLAG"))
+			.andExpect(jsonPath("$.stepModes[0].required").value(false))
+			.andExpect(jsonPath("$.stepModes[1].config.mode").value("STOP"))
+			.andExpect(jsonPath("$.stepModes[1].required").value(true))
+			.andExpect(jsonPath("$.publishLogin").value(containsString("one computer")))
+			.andExpect(jsonPath("$.fieldPolicy.needsApproval").value(containsString("identity numbers")))
 			.andExpect(jsonPath("$.screens[0].path").value("/ui/rules.html"))
 			.andExpect(jsonPath("$.storesPersonalData").value("none"))
 			.andExpect(jsonPath("$.canPublish").value(true))

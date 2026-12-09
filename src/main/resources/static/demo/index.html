@@ -67,7 +67,7 @@
           <p class="note">Like Studio, the host gives each action a generated code; the label is only what people see.</p>
           <label>If a condition is not met</label>
           <label class="todo"><input type="radio" name="mode" value="FLAG" checked> <span>Flag it for the officer (nothing is refused)</span></label>
-          <label class="todo"><input type="radio" name="mode" value="BLOCK"> <span>Stop the action</span></label>
+          <label class="todo"><input type="radio" name="mode" value="STOP"> <span>Stop the action</span></label>
           <label>Rules</label>
           <p><b id="ruleRef">-</b></p>
           <div class="row"><button type="button" id="openRules">Set up rules</button></div>
@@ -173,8 +173,9 @@ async function pickService() {
 function mode() { return document.querySelector('input[name=mode]:checked').value; }
 function eventConfig() {
   return { id: 'evt_ELIGIBILITY_' + $('atAction').value, trigger: { type: 'ON_ACTION', action: $('atAction').value },
-    post: [{ order: 0, operation: 'ELIGIBILITY', version: '1.0', required: mode() === 'BLOCK',
-      config: { ruleSetCode: setup.ruleSetCode, ruleSetVersion: setup.ruleSetVersion, onNotEligible: mode(), locale: lang() } }] };
+    // One choice, two settings: the step's "required" is derived from the mode, as the block's /v1/info lists it.
+    post: [{ order: 0, operation: 'ELIGIBILITY', version: '1.1', required: mode() === 'STOP',
+      config: { ruleSetCode: setup.ruleSetCode, ruleSetVersion: setup.ruleSetVersion, mode: mode(), locale: lang() } }] };
 }
 function drawSetup() {
   $('ruleRef').textContent = setup.ruleSetCode ? setup.ruleSetCode + ' · version ' + setup.ruleSetVersion : 'none yet';

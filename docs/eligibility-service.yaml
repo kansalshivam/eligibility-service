@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: DIGIT Eligibility Service
-  version: 0.2.2
+  version: 0.2.3
   description: |
     The eligibility building block for DIGIT 3.0. Given a service's rule set (an LnP licence type or a DIGIT Studio
     service) and an applicant's answers, answers ELIGIBLE, NOT_ELIGIBLE or NEEDS_CHECK, rule by rule, with a plain
@@ -9,9 +9,13 @@ info:
     registry that owns the fact), PERSON (always checked by an officer). Stateless: callers keep the result.
     A missing answer, a wrong type or an unreachable registry always gives NEEDS_CHECK, never a silent pass or fail.
 
-    The DIGIT gateway checks the login; the service itself does not. Every error has the DIGIT `Errors` shape. Besides the
-    errors listed per address: 404 ELIGIBILITY_NOT_FOUND (unknown address), 405 ELIGIBILITY_METHOD_NOT_ALLOWED,
-    415 ELIGIBILITY_BAD_REQUEST (the body is not sent as JSON), 500 ELIGIBILITY_INTERNAL_ERROR.
+    The DIGIT gateway checks the login for every address. Publishing rules (`/v1/rulesets/_publish`), the one write, is
+    also checked by the service itself: the login's signature, its account (the token's realm) and a publishing role.
+    Inside the cluster a NetworkPolicy lets in only the pods the install names. Every answer carries
+    `Content-Security-Policy: frame-ancestors 'self' <UI_ALLOWED_HOST_ORIGINS>`. Every error has the DIGIT `Errors`
+    shape. Besides the errors listed per address: 404 ELIGIBILITY_NOT_FOUND (unknown address), 405
+    ELIGIBILITY_METHOD_NOT_ALLOWED, 415 ELIGIBILITY_BAD_REQUEST (the body is not sent as JSON), 500
+    ELIGIBILITY_INTERNAL_ERROR.
 servers:
   - url: /eligibility
 security:
@@ -179,8 +183,17 @@ paths:
         **Access:** the Authorization header, else `requestInfo.authToken`, and the user's id from `requestInfo.userInfo.uuid`.
         Used only for register and licence look-ups. Nothing else in `requestInfo` is read.
 
-        **Flag mode (default) answers 200 to every readable request.** If the rules can't be run, `data.outcome` is
-        NOT_CHECKED and `data.error` says why. Only stop mode (`onNotEligible: BLOCK` or `onNeedsCheck: BLOCK`) answers 422.
+        **Set the step up with one choice, `mode`.** `FLAG` (default): the action goes on and a failed check is flagged for
+        the officer; the host writes the step as `required: false`. `STOP`: the action stops when the applicant is not
+        eligible; the host writes `required: true` (a stop answered to an optional step only gets logged and stops
+        nothing). `GET /v1/info` lists both in `stepModes`.
+
+        **The answer is 200 unless the step stops the action.** If the rules can't be run, `data.outcome` is NOT_CHECKED
+        and `data.error` says why; in stop mode too, unless `onNotChecked` is BLOCK. A stop is HTTP 422 with a plain
+        `message` first in the body (the reasons, no codes or addresses).
+
+        **Earlier results are never read.** Only `application.serviceDetails`, `application.address` and `inputs` are
+        read, so the records a host keeps in `additionalDetails` and sends back make no difference.
       requestBody:
         required: true
         content:
@@ -207,9 +220,11 @@ paths:
                   properties:
                     ruleSetCode: { type: string, description: Else the rule set of context.serviceCode }
                     ruleSetVersion: { type: integer, description: Exactly this version; else the newest }
-                    onNotEligible: { type: string, enum: [FLAG, BLOCK], default: FLAG }
-                    onNeedsCheck: { type: string, enum: [CONTINUE, BLOCK], default: CONTINUE }
-                    blockAs: { type: string, enum: [HTTP_ERROR, STATUS], default: HTTP_ERROR, description: 'A stop as HTTP 422, or as HTTP 200 with status FAILURE' }
+                    mode: { type: string, enum: [FLAG, STOP], default: FLAG, description: 'The one choice. The host writes required false for FLAG, true for STOP' }
+                    onNotEligible: { type: string, enum: [FLAG, BLOCK], default: FLAG, description: 'Older form of mode; read only when mode is not given' }
+                    onNeedsCheck: { type: string, enum: [CONTINUE, BLOCK], default: CONTINUE, description: 'Stop mode: BLOCK also stops when an officer must look at something' }
+                    onNotChecked: { type: string, enum: [CONTINUE, BLOCK], default: CONTINUE, description: 'Stop mode: BLOCK also stops when the rules could not be run (none set up, a wrong setting, rules unreadable)' }
+                    blockAs: { type: string, enum: [HTTP_ERROR, STATUS], default: HTTP_ERROR, description: 'A stop as HTTP 422, or as HTTP 200 with status FAILURE for a host that reads the status. public-service does not today: leave the default' }
                     locale: { type: string, default: en }
                 application:
                   type: object
@@ -221,7 +236,7 @@ paths:
                 emitData: { type: object, description: 'Accepted, not used' }
             example:
               context: { tenantId: DEMO, serviceCode: CASHEW, applicationNumber: APP-7, action: ACTION_1, triggeredBy: ON_ACTION }
-              config: { ruleSetVersion: 1, onNotEligible: FLAG, locale: en }
+              config: { ruleSetVersion: 1, mode: FLAG, locale: en }
               application: { serviceDetails: { raisedDryStorage: 'YES', calibratedScales: 'NO', traceabilityRecordsKept: 'YES' } }
       responses:
         '200':
@@ -231,7 +246,7 @@ paths:
               schema: { $ref: '#/components/schemas/PluginResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '422':
-          description: Stopped (onNotEligible BLOCK or onNeedsCheck BLOCK, answered the default way)
+          description: Stopped (mode STOP, with onNeedsCheck or onNotChecked BLOCK where set), answered the default way
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PluginResponse' }
@@ -239,9 +254,18 @@ paths:
     post:
       summary: Publish a rule set from the rule editor as a new version
       description: |
-        Validates the rule set (against the service form when `formSchema` is given) and saves it as the next version
-        for the account. Published versions are never changed. 409 when publishing is off for this installation.
-      parameters: [ { $ref: '#/components/parameters/Tenant' } ]
+        Saves the rule set as the next version for the account, in MDMS or (one computer) in a folder. Published
+        versions are never changed. In order:
+        1. Publishing must be on: a store that can save, and the publishing roles and login server set at install (409).
+        2. A login with a publishing role (`PUBLISH_ROLES`), checked by the service itself. The account is the login's
+           realm; an `X-Tenant-ID` that names another account is refused (403). With `PUBLISH_LOGIN=none` (file store,
+           one computer only) no login is checked and the account comes from `X-Tenant-ID`.
+        3. No errors in the rule set, checked against the service's form when `formSchema` is given (400).
+        4. A rule set that reads a field needing approval (identity number, home address or location, health) must list
+           it in `sensitiveFields` with a reason, and the login needs an approver role (`SENSITIVE_APPROVER_ROLES`) (403).
+        Who published, with which role and when is saved with the version (`published`) and written to the log.
+      parameters:
+        - { in: header, name: X-Tenant-ID, required: false, schema: { type: string }, description: 'Optional with a login (must then match it); needed without one' }
       requestBody:
         required: true
         content:
@@ -263,7 +287,10 @@ paths:
                   version: { type: integer }
                   findings: { type: array, items: { $ref: '#/components/schemas/Finding' }, description: Warnings only }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '403': { $ref: '#/components/responses/NotAllowed' }
         '409': { $ref: '#/components/responses/PublishOff' }
+        '503': { $ref: '#/components/responses/PublishFailed' }
   /v1/info:
     get:
       security: []
@@ -277,8 +304,8 @@ paths:
                 type: object
                 properties:
                   block: { type: string, example: eligibility }
-                  blockVersion: { type: string, example: 0.2.2 }
-                  contractVersion: { type: string, example: '1.0' }
+                  blockVersion: { type: string, example: 0.2.3 }
+                  contractVersion: { type: string, example: '1.1' }
                   pluginPath: { type: string }
                   worksAt: { type: array, items: { type: string } }
                   screens:
@@ -288,9 +315,28 @@ paths:
                       properties: { name: { type: string }, path: { type: string }, shownAs: { type: string } }
                   storesPersonalData: { type: string, example: none }
                   digitAccess: { type: string }
-                  canPublish: { type: boolean }
-                  publishNote: { type: string }
+                  canPublish: { type: boolean, description: 'The store can save and the install has set who may publish' }
+                  publishNote: { type: string, description: 'Why publishing is on or off' }
+                  publishLogin: { type: string, description: 'What publishing needs: a DIGIT login with a publishing role, or none (one computer only)' }
                   allowedHostOrigins: { type: array, items: { type: string } }
+                  lookupBudgetMs: { type: integer, example: 2500, description: 'Most time all register and licence look-ups of one check take together' }
+                  rulesReadTimeoutMs: { type: integer, example: 5000, description: 'Wait for MDMS to connect, and again for its answer, when the rules are read' }
+                  recommendedTimeoutMs: { type: integer, example: 5000, description: 'Time limit a host should give the call: lookupBudgetMs + 2500. A limit at or below lookupBudgetMs cuts off answers' }
+                  stepModes:
+                    type: array
+                    description: The two ways to set the step up, with what the host writes
+                    items:
+                      type: object
+                      properties:
+                        mode: { type: string, enum: [FLAG, STOP] }
+                        meaning: { type: string }
+                        config: { type: object, example: { mode: STOP } }
+                        required: { type: boolean }
+                  fieldPolicy:
+                    type: object
+                    properties:
+                      neverRead: { type: string }
+                      needsApproval: { type: string }
   /actuator/health:
     get:
       summary: Is the service up?
@@ -317,7 +363,7 @@ components:
     gatewayToken:
       type: http
       scheme: bearer
-      description: The user's DIGIT token. The gateway checks it; the service passes it on to the Registry and LnP for look-ups.
+      description: The user's DIGIT token. The gateway checks it; the service passes it on to the Registry and LnP for look-ups, and checks it itself before rules are published.
   parameters:
     Tenant: { in: header, name: X-Tenant-ID, required: true, schema: { type: string }, description: The account }
     User: { in: header, name: X-User-ID, required: false, schema: { type: string }, description: Passed on with look-ups }
@@ -336,7 +382,27 @@ components:
       content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
     PublishOff:
       description: |
-        ELIGIBILITY_PUBLISH_OFF: publishing is off on this installation
+        One of:
+        - ELIGIBILITY_PUBLISH_OFF: publishing is off on this installation; the message says which setting is missing
+        - ELIGIBILITY_PUBLISH_CONFLICT: someone published the same rules at the same moment; open them again
+      content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
+    LoginRequired:
+      description: |
+        ELIGIBILITY_LOGIN_REQUIRED: no login, or one that is not valid, has expired, or was issued by another installation
+      content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
+    NotAllowed:
+      description: |
+        One of:
+        - ELIGIBILITY_NOT_ALLOWED: the login has no publishing role
+        - ELIGIBILITY_TENANT_MISMATCH: X-Tenant-ID names another account than the login's
+        - ELIGIBILITY_APPROVAL_NEEDED: the rules read a field needing approval and the login has no approver role
+      content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
+    PublishFailed:
+      description: |
+        One of:
+        - ELIGIBILITY_PUBLISH_FAILED: MDMS refused or could not be reached; the message says whether anything may have been saved
+        - ELIGIBILITY_LOGIN_UNAVAILABLE: the login server's signing keys could not be read
+        - ELIGIBILITY_RULES_UNAVAILABLE: the existing versions could not be read from MDMS, so nothing was written
       content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } }
     RulesUnavailable:
       description: |
@@ -379,9 +445,18 @@ components:
         personal: { type: boolean, description: True when the answer is about the person }
     PluginResponse:
       type: object
+      description: Fields in this order. On a stop, message comes first.
       properties:
-        responseInfo: { type: object }
+        message: { type: string, description: 'On a stop: all reasons in one plain line (no codes or addresses)' }
         status: { type: string, enum: [SUCCESS, FAILURE] }
+        reasons: { type: array, items: { type: string }, description: Same as data.reasons (kept for earlier callers) }
+        Errors:
+          type: array
+          description: On a stop
+          items:
+            type: object
+            properties: { code: { type: string }, message: { type: string }, description: { type: string } }
+        responseInfo: { type: object }
         emits: { type: array, items: {} }
         data:
           type: object
@@ -392,7 +467,7 @@ components:
             action: { type: string, nullable: true, example: ACTION_1 }
             outcome: { type: string, enum: [ELIGIBLE, NOT_ELIGIBLE, NEEDS_CHECK, NOT_CHECKED] }
             flaggedForOfficer: { type: boolean }
-            blockVersion: { type: string, example: 0.2.2 }
+            blockVersion: { type: string, example: 0.2.3 }
             checkedAt: { type: string, format: date-time, description: Not with NOT_CHECKED }
             ruleSet: { type: object, description: Not with NOT_CHECKED, properties: { code: { type: string }, version: { type: integer } } }
             settingsNotes: { type: array, items: { type: string }, description: 'Settings of the step that were wrong, and what was used' }
@@ -402,13 +477,6 @@ components:
               enum: [ELIGIBILITY_RULESET_NOT_FOUND, ELIGIBILITY_RULESET_INVALID, ELIGIBILITY_SETTINGS_INVALID, ELIGIBILITY_RULES_UNAVAILABLE, ELIGIBILITY_INTERNAL_ERROR]
             reasons: { type: array, items: { type: string } }
             eligibility: { $ref: '#/components/schemas/CheckResult' }
-        reasons: { type: array, items: { type: string }, description: Same as data.reasons (kept for earlier callers) }
-        message: { type: string, description: 'On a block, all reasons in one line' }
-        Errors:
-          type: array
-          items:
-            type: object
-            properties: { code: { type: string }, message: { type: string }, description: { type: string } }
     Text:
       type: object
       properties:
@@ -481,6 +549,25 @@ components:
           type: object
           description: Optional question text and options per field, from the service's own form
           additionalProperties: { $ref: '#/components/schemas/Question' }
+        sensitiveFields:
+          type: array
+          description: >-
+            Every field the rules read that needs approval (identity number, home address or location, health), with
+            the reason the rules need it. A list item's field is written list.field. Without it the rule set is refused.
+          items:
+            type: object
+            required: [field, reason]
+            properties: { field: { type: string, example: householdMembers.disability }, reason: { type: string } }
+        published:
+          type: object
+          readOnly: true
+          description: Saved by the service when the version is published from the rule screen
+          properties:
+            by: { type: string, description: 'User id from the login (never a name, phone or email)' }
+            role: { type: string }
+            at: { type: string, format: date-time }
+            sensitiveApprovedBy: { type: string, description: 'User id that approved the sensitive fields' }
+            blockVersion: { type: string }
     CheckRequest:
       type: object
       properties:

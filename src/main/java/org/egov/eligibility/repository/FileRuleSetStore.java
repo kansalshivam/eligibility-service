@@ -1,5 +1,6 @@
 package org.egov.eligibility.repository;
 
+import org.egov.eligibility.dto.Model.Published;
 import org.egov.eligibility.dto.Model.RuleSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -95,24 +96,18 @@ public class FileRuleSetStore implements RuleSetStore {
 	}
 
 	@Override
-	public synchronized RuleSet publish(String tenantId, RuleSet ruleSet) {
+	public synchronized RuleSet publish(String tenantId, RuleSet ruleSet, Published published, String authorization) {
 		if (!canPublish()) {
 			throw new UnsupportedOperationException(publishNote());
 		}
 		String code = ruleSet.code();
-		if (code == null || !code.matches("[A-Za-z0-9_.-]{1,120}")) {
-			throw new IllegalArgumentException("A rule set code may use letters, digits, dot, dash and underscore only.");
-		}
-		if (tenantId == null || !tenantId.matches("[A-Za-z0-9_.-]{1,64}")) {
-			throw new IllegalArgumentException("A tenant id may use letters, digits, dot, dash and underscore only.");
-		}
+		RuleSetStore.requireSafeIds(tenantId, code);
 		int next = ruleSets.stream()
 			.filter(rs -> code.equals(rs.code()) && RuleSetStore.appliesToTenant(rs, tenantId))
 			.mapToInt(RuleSet::versionOrOne)
 			.max()
 			.orElse(0) + 1;
-		RuleSet saved = new RuleSet(code, next, tenantId, ruleSet.name(), ruleSet.appliesTo(), ruleSet.rules(),
-				ruleSet.questions());
+		RuleSet saved = ruleSet.asPublished(next, tenantId, published);
 		try {
 			Files.createDirectories(publishDir);
 			Path file = publishDir.resolve(tenantId + "." + code + ".v" + next + ".json");
@@ -124,7 +119,6 @@ public class FileRuleSetStore implements RuleSetStore {
 			throw new IllegalStateException("Could not save the rule set: " + e.getMessage(), e);
 		}
 		ruleSets.add(saved);
-		log.info("published rule set {} v{} for tenant {}", code, next, tenantId);
 		return saved;
 	}
 }

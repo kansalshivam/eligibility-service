@@ -9,7 +9,7 @@ import java.util.Optional;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.egov.eligibility.engine.AnswerPath;
-import org.egov.eligibility.engine.ContactFields;
+import org.egov.eligibility.engine.FieldPolicy;
 import org.egov.eligibility.engine.EligibilityEngine;
 import org.egov.eligibility.engine.FieldsNeeded;
 import org.egov.eligibility.engine.RuleSetValidator;
@@ -51,13 +51,20 @@ import org.springframework.web.bind.annotation.RestController;
  * <ul>
  * <li>{@code ruleSetCode}: else the rule set for {@code context.serviceCode}; {@code ruleSetVersion} pins one
  * version (a published service should pin the version it was published with), else the newest.</li>
- * <li>{@code onNotEligible}: {@code FLAG} (default) lets the action go on and marks the application for the officer;
- * {@code BLOCK} stops it.</li>
- * <li>{@code onNeedsCheck}: {@code CONTINUE} (default) lets the action go on with the open points for the officer;
- * {@code BLOCK} stops it.</li>
- * <li>{@code blockAs}: {@code HTTP_ERROR} (default) answers a block with HTTP 422, which today's public-service
- * treats as a failed required step; {@code STATUS} answers HTTP 200 with {@code status: FAILURE}, as the contract
- * describes, for when public-service honours it.</li>
+ * <li>{@code mode}: the one choice a designer makes. {@code FLAG} (default) lets the action go on and marks the
+ * application for the officer; {@code STOP} stops it when the applicant is not eligible. The host must also write the
+ * step's {@code required} from it ({@code false} for FLAG, {@code true} for STOP, as {@code /v1/info} lists in
+ * {@code stepModes}): a stop answered to an optional step is only logged by the host and stops nothing.</li>
+ * <li>{@code onNotEligible}: {@code FLAG} or {@code BLOCK}, the older form of {@code mode}, read only when {@code mode}
+ * is not given.</li>
+ * <li>{@code onNeedsCheck}: in stop mode, {@code CONTINUE} (default) lets the action go on with the open points for
+ * the officer; {@code BLOCK} also stops it.</li>
+ * <li>{@code onNotChecked}: in stop mode, {@code CONTINUE} (default) lets the action go on when the rules could not be
+ * run (none set up, a wrong setting, rules unreadable), as "not checked" for the officer; {@code BLOCK} stops it. A
+ * system fault never stops an applicant unless the service asks for that.</li>
+ * <li>{@code blockAs}: {@code HTTP_ERROR} (default) answers a stop with HTTP 422, which public-service treats as a
+ * failed required step; {@code STATUS} answers HTTP 200 with {@code status: FAILURE}, for a host that reads the status
+ * (public-service does not today: leave the default).</li>
  * </ul>
  *
  * <p>Every answer carries {@code data.reasons} (one plain line per unmet or open condition)
@@ -99,10 +106,15 @@ public class StudioPluginController {
 	public record PluginError(String code, String message, String description) {
 	}
 
+	/**
+	 * The answer. On a stop, {@code message} comes first and is plain (the reasons, no codes or addresses): a host that
+	 * shows the raw answer to the applicant then shows that line first, and a host that shapes its message needs only
+	 * this field.
+	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	public record PluginResponse(Map<String, Object> responseInfo, String status, List<Object> emits,
-			Map<String, Object> data, List<String> reasons, String message,
-			@JsonProperty("Errors") List<PluginError> errors) {
+	public record PluginResponse(String message, String status, List<String> reasons,
+			@JsonProperty("Errors") List<PluginError> errors, Map<String, Object> responseInfo, List<Object> emits,
+			Map<String, Object> data) {
 	}
 
 	@PostMapping("/_plugin")
@@ -125,10 +137,11 @@ public class StudioPluginController {
 		boolean badVersion = rawVersion != null && (version == null || version < 1);
 		String serviceCode = ctx == null ? null : ctx.serviceCode();
 
-		boolean flagNotEligible = !"BLOCK".equalsIgnoreCase(
-				oneOf(config, "onNotEligible", List.of("FLAG", "BLOCK"), "FLAG", settingsNotes));
+		boolean flagNotEligible = flagMode(config, settingsNotes);
+		boolean blockOnNotChecked = !flagNotEligible && "BLOCK".equalsIgnoreCase(
+				oneOf(config, "onNotChecked", List.of("CONTINUE", "BLOCK"), "CONTINUE", settingsNotes));
 		Run run = new Run(ctx == null ? null : ctx.applicationNumber(), ctx == null ? null : ctx.action(),
-				flagNotEligible, blockAsStatus, settingsNotes);
+				blockOnNotChecked, blockAsStatus, settingsNotes);
 		if (badVersion) {
 			// A pinned version that cannot be read must never quietly become "the newest rules".
 			return notChecked(run, "ELIGIBILITY_SETTINGS_INVALID", "The rule version in this step's settings (" + rawVersion
@@ -157,7 +170,9 @@ public class StudioPluginController {
 			return notChecked(run, "ELIGIBILITY_INTERNAL_ERROR", "Something went wrong while checking eligibility.");
 		}
 
-		boolean blockOnNeedsCheck = "BLOCK".equalsIgnoreCase(
+		// With the one setting "mode", FLAG never stops; the older settings keep working as they always did.
+		boolean modeGiven = str(config.get("mode")) != null;
+		boolean blockOnNeedsCheck = (!modeGiven || !flagNotEligible) && "BLOCK".equalsIgnoreCase(
 				oneOf(config, "onNeedsCheck", List.of("CONTINUE", "BLOCK"), "CONTINUE", settingsNotes));
 		boolean block = switch (result.outcome()) {
 			case ELIGIBLE -> false;
@@ -182,18 +197,41 @@ public class StudioPluginController {
 			List<String> forMessage = result.outcome() == Outcome.NOT_ELIGIBLE && !notMet.isEmpty() ? notMet : reasons;
 			return blocked(data, forMessage, "ELIGIBILITY_" + result.outcome().name(), blockAsStatus, reasons);
 		}
-		return ResponseEntity.ok(new PluginResponse(Map.of(), "SUCCESS", List.of(), data, reasons, null, null));
+		return ResponseEntity.ok(new PluginResponse(null, "SUCCESS", reasons, null, Map.of(), List.of(), data));
+	}
+
+	/**
+	 * Flag or stop, from the one setting {@code mode}, else from the older {@code onNotEligible}. In flag mode the step
+	 * never stops anything, so stop-only settings given with it are named in the notes as not used.
+	 */
+	private static boolean flagMode(Map<String, Object> config, List<String> notes) {
+		if (str(config.get("mode")) == null) {
+			return !"BLOCK".equalsIgnoreCase(oneOf(config, "onNotEligible", List.of("FLAG", "BLOCK"), "FLAG", notes));
+		}
+		boolean flag = !"STOP".equals(oneOf(config, "mode", List.of("FLAG", "STOP"), "FLAG", notes));
+		String older = str(config.get("onNotEligible"));
+		if (older != null && !older.trim().equalsIgnoreCase(flag ? "FLAG" : "BLOCK")) {
+			notes.add("Setting onNotEligible '" + older + "' is not used: mode " + (flag ? "FLAG" : "STOP") + " decides.");
+		}
+		if (flag) {
+			for (String stopOnly : List.of("onNeedsCheck", "onNotChecked")) {
+				if ("BLOCK".equalsIgnoreCase(String.valueOf(config.get(stopOnly)).trim())) {
+					notes.add("Setting " + stopOnly + " BLOCK is not used: mode FLAG never stops the action.");
+				}
+			}
+		}
+		return flag;
 	}
 
 	/** What one plug-in call is about and how its step is set up. */
-	private record Run(String applicationNumber, String action, boolean flag, boolean blockAsStatus,
+	private record Run(String applicationNumber, String action, boolean blockOnNotChecked, boolean blockAsStatus,
 			List<String> settingsNotes) {
 	}
 
 	/**
-	 * The rules could not be run (none set up, wrong settings, rules not readable right now). Flag mode answers normally
-	 * with outcome NOT_CHECKED, so the officer sees "not checked" rather than nothing: a failed optional step is only
-	 * logged by the host and leaves no record. Stop mode stops the action with the reason.
+	 * The rules could not be run (none set up, wrong settings, rules not readable right now). The answer is normal, with
+	 * outcome NOT_CHECKED, so the officer sees "not checked" rather than nothing: a failed optional step is only logged by
+	 * the host and leaves no record. Only a stop-mode step with {@code onNotChecked: BLOCK} stops the action.
 	 */
 	private ResponseEntity<PluginResponse> notChecked(Run run, String errorCode, String reason) {
 		Map<String, Object> data = record(run, "NOT_CHECKED", true);
@@ -203,16 +241,16 @@ public class StudioPluginController {
 		if (!run.settingsNotes().isEmpty()) {
 			data.put("settingsNotes", run.settingsNotes());
 		}
-		return run.flag() ? ResponseEntity.ok(new PluginResponse(Map.of(), "SUCCESS", List.of(), data, why, null, null))
-				: blocked(data, why, errorCode, run.blockAsStatus(), why);
+		return run.blockOnNotChecked() ? blocked(data, why, errorCode, run.blockAsStatus(), why)
+				: ResponseEntity.ok(new PluginResponse(null, "SUCCESS", why, null, Map.of(), List.of(), data));
 	}
 
 	private static ResponseEntity<PluginResponse> blocked(Map<String, Object> data, List<String> forMessage,
 			String errorCode, boolean asStatus, List<String> reasons) {
 		String message = forMessage.isEmpty() ? "The application does not meet the eligibility rules."
 				: String.join(" ", forMessage.stream().map(StudioPluginController::sentence).toList());
-		PluginResponse body = new PluginResponse(Map.of(), "FAILURE", List.of(), data, reasons, message,
-				List.of(new PluginError(errorCode, message, message)));
+		PluginResponse body = new PluginResponse(message, "FAILURE", reasons,
+				List.of(new PluginError(errorCode, message, message)), Map.of(), List.of(), data);
 		return asStatus ? ResponseEntity.ok(body) : ResponseEntity.status(BLOCK_STATUS).body(body);
 	}
 
@@ -262,7 +300,7 @@ public class StudioPluginController {
 				put(declared, f.field(), v);
 			}
 		}
-		return ContactFields.without(declared);
+		return FieldPolicy.withoutNeverRead(declared);
 	}
 
 	@SuppressWarnings("unchecked")
@@ -294,7 +332,7 @@ public class StudioPluginController {
 		if (inputs != null) {
 			answers.putAll(inputs);
 		}
-		return ContactFields.without(answers);
+		return FieldPolicy.withoutNeverRead(answers);
 	}
 
 	/** One line ending in a full stop, so several read as plain sentences. */

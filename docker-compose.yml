@@ -7,6 +7,8 @@ services:
     environment:
       ELIGIBILITY_STORE: ${ELIGIBILITY_STORE:-file}
       ELIGIBILITY_PUBLISH_DIR: /app/published
+      # One computer, no login server: the rule screen publishes without a login. Never on a cluster (refused with MDMS).
+      PUBLISH_LOGIN: none
       UI_ALLOWED_HOST_ORIGINS: ${UI_ALLOWED_HOST_ORIGINS:-}
       MDMS_SERVICE_HOST: ${MDMS_SERVICE_HOST:-http://mdms-v2.egov:8080}
       REGISTRY_MODE: ${REGISTRY_MODE:-standin}

@@ -1,0 +1,35 @@
+# networkpolicy.yaml: only the pods named in networkPolicy.allowFrom may call this service (on its port).
+{{- if .Values.networkPolicy.enabled }}
+{{- if not .Values.networkPolicy.allowFrom }}
+{{- fail "networkPolicy.allowFrom is empty. Name the pods that may call this service (your gateway and Studio's public-service), or set networkPolicy.enabled=false. See the README, install step 2." }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ template "common.name" . }}
+  namespace: {{ if and .Values.global .Values.global.namespace }}{{ .Values.global.namespace }}{{ else }}{{ .Values.namespace }}{{ end }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ template "common.name" . }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.httpPort }}
+      from:
+      {{- range .Values.networkPolicy.allowFrom }}
+      {{- if not .podLabels }}
+      {{- fail "networkPolicy.allowFrom: every entry needs podLabels (an empty one would let every pod in)." }}
+      {{- end }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml .podLabels | nindent 14 }}
+          {{- if .namespace }}
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace | quote }}
+          {{- end }}
+      {{- end }}
+{{- end }}

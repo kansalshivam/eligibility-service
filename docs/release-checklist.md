@@ -13,3 +13,7 @@ Go through this before every release, before the service is offered to accounts.
 | 7 | Same version in `pom.xml`, `Chart.yaml` (both lines), the Swagger file and the README's commands | search for the old version |
 | 8 | What changed is written down | [CHANGELOG.md](../CHANGELOG.md) |
 | 9 | Who owns fixes and takes security reports | not decided yet |
+| 10 | The hosts that may frame the screens are set for each environment, and nothing else | `uiAllowedHostOrigins` in the values of each environment |
+| 11 | Publishing roles and the approver roles are named, and only the right people have them | `publishRoles`, `sensitiveApproverRoles`; `GET /eligibility/v1/info` shows `canPublish` |
+| 12 | Only the gateway and Studio's public-service can reach the service | `networkPolicy.allowFrom`; from another pod the call must time out |
+| 13 | Any rule set that reads a sensitive field says why, and was approved | `sensitiveFields` and `published.sensitiveApprovedBy` in MDMS |

@@ -3,6 +3,7 @@
 Starts the built jar twice on a free local port (nothing outside this machine is touched):
   run 1, no extra frame origins: the whole journey, then a host on ANOTHER origin (a second local server) must be ignored by the screens;
   run 2, that other origin allowed (UI_ALLOWED_HOST_ORIGINS): the same host is now served.
+  (Run 1: the frame-ancestors header stops the browser from showing the screen in the unlisted host's frame.)
 
     python tests/screens_test.py          (after ./mvnw package; needs Java 25 and Playwright)
 
@@ -39,7 +40,8 @@ def free_port():
 
 
 def start(port, publish_dir, origins=""):
-    env = dict(os.environ, ELIGIBILITY_PUBLISH_DIR=str(publish_dir), UI_ALLOWED_HOST_ORIGINS=origins)
+    # No login server on this computer, so publishing runs without a login (the file store only allows that).
+    env = dict(os.environ, ELIGIBILITY_PUBLISH_DIR=str(publish_dir), UI_ALLOWED_HOST_ORIGINS=origins, PUBLISH_LOGIN="none")
     proc = subprocess.Popen([JAVA, "-jar", str(JARS[-1]), f"--server.port={port}"], env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(90):
@@ -116,8 +118,10 @@ def journey(page, base):
     page.locator("#submitOut .pill").wait_for()
     record("flag mode: submitted and flagged, not refused", "Flagged for the officer" in page.inner_text("#submitOut"))
     record("the call pins rule version 2", '"ruleSetVersion": 2' in page.inner_text("#callOut"))
+    record("the step is set up from one choice (mode FLAG, not required)",
+           '"mode": "FLAG"' in page.inner_text("#cfg") and '"required": false' in page.inner_text("#cfg"))
     page.click("#tab1")
-    page.check("input[name=mode][value=BLOCK]")
+    page.check("input[name=mode][value=STOP]")
     page.click("#tab2")
     page.get_by_role("button", name="A grandson can work").click()
     page.click("#submitApp")
@@ -214,14 +218,16 @@ def other_origin(page, port, host_port, allowed):
     page.goto(f"http://127.0.0.1:{host_port}/")
     page.wait_for_timeout(3000)
     frame = page.frame_locator("#f")
-    frame.locator("#out").wait_for(timeout=15000)
-    shown = "Origin test rule" in frame.locator("#out").inner_text()
     ready = "ELIGIBILITY_READY" in page.evaluate("window.got")
     if allowed:
+        frame.locator("#out").wait_for(timeout=15000)
+        shown = "Origin test rule" in frame.locator("#out").inner_text()
         record("allowed other origin: screen says ready and shows the context", shown and ready, f"ready={ready}")
     else:
+        # The frame-ancestors header: the browser refuses to show the screen inside an unlisted host at all.
+        loaded = frame.locator("#out").count() > 0
+        record("unlisted origin: the browser does not show the screen in its frame", not loaded)
         record("unlisted origin: screen does not say ready to it", not ready)
-        record("unlisted origin: its context is ignored", not shown)
 
 
 def main():

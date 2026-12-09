@@ -26,8 +26,25 @@ eligibility:
   # Folder where the rule editor saves published rule sets (file store only). Empty: publishing is off.
   publish-dir: ${ELIGIBILITY_PUBLISH_DIR:}
   ui:
-    # Origins allowed to show the block's screens in a frame (for example the Studio app), comma-separated.
+    # Origins allowed to show the block's screens in a frame (for example the Studio app), comma-separated. Also sent as
+    # the frame-ancestors rule of every answer. Each must be exactly scheme://host[:port].
     allowed-host-origins: ${UI_ALLOWED_HOST_ORIGINS:}
+  publish:
+    # token: publishing needs a DIGIT login (default). none: no login, only for the file store on one computer.
+    login: ${PUBLISH_LOGIN:token}
+    # Roles that may publish rules, comma-separated. Empty: nobody can publish. No role name is built in.
+    roles: ${PUBLISH_ROLES:}
+    # Roles that may also publish rules that read a field needing approval. Empty: such rules can't be published.
+    sensitive-approver-roles: ${SENSITIVE_APPROVER_ROLES:}
+  auth:
+    # Start of the token issuer, followed by the realm (= the account), e.g. https://your-host.org/keycloak/realms/
+    issuer-prefix: ${AUTH_ISSUER_PREFIX:}
+    # Where a realm's signing keys are, with {realm} in it. Empty: the issuer + /protocol/openid-connect/certs
+    jwks-url: ${AUTH_JWKS_URL:}
+  fields:
+    # Field names added at install to the built-in lists, comma-separated: never read, or needing approval.
+    denied: ${FIELDS_DENIED:}
+    sensitive: ${FIELDS_SENSITIVE:}
   mdms:
     base-url: ${MDMS_SERVICE_HOST:http://mdms-v2.egov:8080}
     client-id: ${MDMS_CLIENT_ID:eligibility-service}

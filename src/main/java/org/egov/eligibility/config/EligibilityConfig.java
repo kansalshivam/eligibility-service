@@ -1,6 +1,7 @@
 package org.egov.eligibility.config;
 
 import org.egov.eligibility.engine.EligibilityEngine;
+import org.egov.eligibility.engine.FieldPolicy;
 import org.egov.eligibility.client.DigitRegistryLookup;
 import org.egov.eligibility.client.LnpLicenceLookup;
 import org.egov.eligibility.client.RoutingRecordLookup;
@@ -23,6 +24,12 @@ import java.util.Map;
 
 @Configuration
 public class EligibilityConfig {
+
+	/** The install's own additions to the field lists apply from start-up, before any request. */
+	public EligibilityConfig(EligibilityProperties props) {
+		EligibilityProperties.Fields f = props.fields();
+		FieldPolicy.install(f == null ? null : f.denied(), f == null ? null : f.sensitive());
+	}
 
 	@Bean
 	Clock clock() {

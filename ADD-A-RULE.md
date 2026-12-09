@@ -142,3 +142,12 @@ The first three count to today, or to another date with `"asOf": "$.otherDate"`.
 
 - A missing answer or a register that is down never passes or fails anyone. An officer checks it.
 - A rule can't read the applicant's name, phone or email. Such a rule is refused.
+- A rule that reads an identity number, a home address or location, or a health fact must say why, in `sensitiveFields`:
+
+  ```json
+  "sensitiveFields": [ { "field": "disabilityPercent", "reason": "The benefit is only for people with a disability." } ]
+  ```
+
+  Without it the rules are refused. With it, only someone with an approver role can publish them. `GET /eligibility/v1/info`
+  lists the words that make a field sensitive (`fieldPolicy`). A field the policy does not recognise from its name, but that is
+  personal, belongs in `FIELDS_SENSITIVE` of your install.

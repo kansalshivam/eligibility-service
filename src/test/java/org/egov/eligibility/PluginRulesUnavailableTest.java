@@ -25,14 +25,19 @@ class PluginRulesUnavailableTest {
 			 "config":{%s},"application":{"serviceDetails":{}}}""";
 
 	@Test
-	void flagModeAnswersNotCheckedAndStopModeStops() throws Exception {
+	void rulesThatCannotBeReadNeverStopTheApplicantUnlessTheServiceAsksForIt() throws Exception {
 		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON).content(REQUEST.formatted("")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.outcome").value("NOT_CHECKED"))
 			.andExpect(jsonPath("$.data.flaggedForOfficer").value(true))
 			.andExpect(jsonPath("$.data.error").value("ELIGIBILITY_RULES_UNAVAILABLE"));
 		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
-			.content(REQUEST.formatted("\"onNotEligible\":\"BLOCK\"")))
+			.content(REQUEST.formatted("\"mode\":\"STOP\"")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.outcome").value("NOT_CHECKED"))
+			.andExpect(jsonPath("$.data.error").value("ELIGIBILITY_RULES_UNAVAILABLE"));
+		mvc.perform(post("/v1/studio/_plugin").contentType(MediaType.APPLICATION_JSON)
+			.content(REQUEST.formatted("\"mode\":\"STOP\",\"onNotChecked\":\"BLOCK\"")))
 			.andExpect(status().is(422))
 			.andExpect(jsonPath("$.Errors[0].code").value("ELIGIBILITY_RULES_UNAVAILABLE"));
 	}

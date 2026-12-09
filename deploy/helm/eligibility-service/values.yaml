@@ -32,8 +32,29 @@ resources: |
     memory: "512Mi"
 
 # Web origins (comma-separated) allowed to show the block's own screens in a frame, e.g. the Studio app's origin.
-# Empty: only the block's own origin. Set at install; not a policy value.
+# Each exactly scheme://host[:port]. Empty: only the block's own origin, so Studio cannot show the screens.
 uiAllowedHostOrigins: ""
+
+# Who may publish rules from the rule screen. Role codes are the account's own (Keycloak realm roles); none is built in.
+# Empty publishRoles: nobody can publish. Empty sensitiveApproverRoles: rules that read an identity number, a home
+# address or a health fact can't be published from the screen.
+publishRoles: ""
+sensitiveApproverRoles: ""
+# How a login is checked: the token issuer is authIssuerPrefix + realm (the realm is the account), for example
+# https://your-host.org/keycloak/realms/ . authJwksUrl (optional, with {realm}) is where the pod reads the realm's
+# signing keys, for example an address inside the cluster; empty: the issuer + /protocol/openid-connect/certs.
+authIssuerPrefix: ""
+authJwksUrl: ""
+
+# Only these pods may call the service. Required while enabled: name your gateway's and Studio's public-service pods
+# by their labels, for example
+#   allowFrom:
+#     - podLabels: { app: your-gateway }
+#       namespace: your-gateway-namespace   # leave out when it is the same namespace as this service
+#     - podLabels: { app: your-public-service }
+networkPolicy:
+  enabled: true
+  allowFrom: []
 
 # Rule sets from MDMS v2 (schema Eligibility.RuleSet) and facts from the DIGIT 3.0 Registry.
 # Hosts follow the egov-service-host config map names used by other DIGIT 3.0 services.
@@ -60,5 +81,13 @@ env: |
     value: "http://license-certificate.egov:8080"
   - name: UI_ALLOWED_HOST_ORIGINS
     value: {{ .Values.uiAllowedHostOrigins | quote }}
+  - name: PUBLISH_ROLES
+    value: {{ .Values.publishRoles | quote }}
+  - name: SENSITIVE_APPROVER_ROLES
+    value: {{ .Values.sensitiveApproverRoles | quote }}
+  - name: AUTH_ISSUER_PREFIX
+    value: {{ .Values.authIssuerPrefix | quote }}
+  - name: AUTH_JWKS_URL
+    value: {{ .Values.authJwksUrl | quote }}
   - name: JAVA_OPTS
     value: "-Xmx256m -Xms128m"

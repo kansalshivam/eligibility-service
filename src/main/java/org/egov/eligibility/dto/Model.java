@@ -153,11 +153,39 @@ public final class Model {
 		}
 	}
 
+	/**
+	 * A field the rules read that needs approval (an identity number, a street-level address or location, a health
+	 * fact), with the reason the rules need it. A rule set that reads such a field without listing it here is refused.
+	 */
+	public record SensitiveField(String field, String reason) {
+	}
+
+	/**
+	 * Who published this version and when, saved with it by the block when it is published from the rule screen.
+	 * {@code by}: the publisher's user id from the login (never a name, phone or email); {@code role}: the role that
+	 * allowed it; {@code sensitiveApprovedBy}: the user id that approved the sensitive fields, when there are any.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	public record Published(String by, String role, Instant at, String sensitiveApprovedBy, String blockVersion) {
+	}
+
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	public record RuleSet(String code, Integer version, String tenantId, Text name, AppliesTo appliesTo,
-			List<Rule> rules, Map<String, Question> questions) {
+			List<Rule> rules, Map<String, Question> questions, List<SensitiveField> sensitiveFields,
+			Published published) {
+
+		public RuleSet(String code, Integer version, String tenantId, Text name, AppliesTo appliesTo, List<Rule> rules,
+				Map<String, Question> questions) {
+			this(code, version, tenantId, name, appliesTo, rules, questions, null, null);
+		}
+
 		public int versionOrOne() {
 			return version == null ? 1 : version;
+		}
+
+		/** The same rules as a new version for an account, with who published it. */
+		public RuleSet asPublished(int newVersion, String tenant, Published by) {
+			return new RuleSet(code, newVersion, tenant, name, appliesTo, rules, questions, sensitiveFields, by);
 		}
 	}
 

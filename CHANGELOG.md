@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.3
+- Publishing works with MDMS: each publish adds a new version, one above the highest MDMS returns; an older version is never
+  changed. Two publishes at once: one is refused with `ELIGIBILITY_PUBLISH_CONFLICT`.
+- Publishing checks the login itself: a signed DIGIT login, the account from the login (not only a header) and one of
+  `PUBLISH_ROLES`. Off until roles and the login server are set. Who published, with which role, is saved with the version and logged.
+- Field policy: identity numbers, home address and health facts are read only when the rules list them in `sensitiveFields` with
+  a reason, and someone with a `SENSITIVE_APPROVER_ROLES` role publishes them. Each install can add fields to either list.
+- Stop mode is one setting, `mode` (`FLAG` or `STOP`); the screens write `required` from it. The older `onNotEligible` still works.
+- Behaviour change: in stop mode, a fault (rules not set up, a wrong setting, MDMS down) no longer stops the applicant. To stop
+  anyway, set `onNotChecked: BLOCK`.
+- A stop's answer starts with a plain `message` (the reasons, no codes or addresses).
+- Settings that do nothing (`onNeedsCheck: BLOCK` in flag mode, a misspelt `mode`) are named in the answer.
+- The screens send `frame-ancestors`: only the listed hosts can show them in a frame.
+- The chart installs a NetworkPolicy: only the pods named in `networkPolicy.allowFrom` may call the service. The install stops if none are named.
+- `GET /info`: contract 1.1, the look-up budget, a recommended time limit for the call, the two step modes, the field policy and
+  how publishing logs in.
+- A large `additionalDetails` in the plug-in call is ignored, never read.
+
 ## 0.2.2
 - A record or licence whose end date can't be read goes to the officer. Before, it counted as still valid.
 - An unexpected or cut-off answer from the Registry or LnP goes to the officer. Before, it counted as "no record".

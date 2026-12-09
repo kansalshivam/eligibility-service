@@ -114,11 +114,65 @@ public final class RuleSetValidator {
 			}
 		}
 		for (FieldsNeeded.NeededField f : FieldsNeeded.of(rs)) {
-			if (ContactFields.isContact(f.field())) {
+			if (FieldPolicy.isContact(f.field())) {
 				out.add(contact(String.join(", ", f.usedBy()), f.field()));
 			}
 		}
+		checkFieldPolicy(rs, out);
 		return out;
+	}
+
+	/**
+	 * Fields the install never allows, and fields that need approval: those must be listed in {@code sensitiveFields}
+	 * with a reason, or the rule set is refused. (Name, phone and email are reported above, with their own message.)
+	 */
+	private static void checkFieldPolicy(RuleSet rs, List<Finding> out) {
+		Map<String, String> declared = new java.util.LinkedHashMap<>();
+		if (rs.sensitiveFields() != null) {
+			for (var s : rs.sensitiveFields()) {
+				if (s == null || blank(s.field())) {
+					out.add(error(null, "An entry in sensitiveFields has no field."));
+				}
+				else if (blank(s.reason())) {
+					out.add(error(null, "sensitiveFields: say why the rules need '" + s.field() + "' (reason)."));
+				}
+				else {
+					declared.put(ConditionEvaluator.stripRef(s.field()), s.reason());
+				}
+			}
+		}
+		Map<String, java.util.Set<String>> read = FieldsNeeded.allPaths(rs);
+		read.forEach((field, rules) -> {
+			String by = String.join(", ", rules);
+			switch (FieldPolicy.kindOf(field)) {
+				case NEVER_READ -> {
+					if (!FieldPolicy.isContact(field)) {
+						out.add(error(by, "Rules may not read '" + field + "': this installation never allows it."));
+					}
+				}
+				case NEEDS_APPROVAL -> {
+					if (!declared.containsKey(field)) {
+						out.add(error(by, "'" + field + "' looks like an identity number, a home address or location, or a "
+								+ "health fact. List it in sensitiveFields with the reason the rules need it; publishing "
+								+ "it then needs an approver."));
+					}
+				}
+				case ALLOWED -> {
+				}
+			}
+		});
+		for (String field : declared.keySet()) {
+			if (!read.containsKey(field)) {
+				out.add(warning(null, "sensitiveFields lists '" + field + "', but no rule reads it: remove it."));
+			}
+		}
+	}
+
+	/** The fields of a rule set that need approval and that it reads (after it has passed validation). */
+	public static List<String> sensitiveRead(RuleSet rs) {
+		return FieldsNeeded.allPaths(rs).keySet().stream()
+			.filter(f -> FieldPolicy.kindOf(f) == FieldPolicy.Kind.NEEDS_APPROVAL)
+			.toList();
 	}
 
 	/** Marks a rule that reads a field the service's form does not have. */
@@ -215,7 +269,7 @@ public final class RuleSetValidator {
 			if ("sum".equals(c.fn()) && blank(c.of())) {
 				out.add(error(id, where + ": 'sum' needs 'of' (the number to add up on each item)."));
 			}
-			if (ContactFields.isContact(c.of())) {
+			if (FieldPolicy.isContact(c.of())) {
 				out.add(contact(id, c.of()));
 			}
 			if (ConditionEvaluator.UNARY.contains(c.op())) {
@@ -264,7 +318,7 @@ public final class RuleSetValidator {
 	private static void checkItemContacts(String id, Condition where, List<Finding> out) {
 		Rule onItem = new Rule(id, RuleKind.ANSWER, null, null, null, where, null, null, null, null);
 		for (FieldsNeeded.NeededField f : FieldsNeeded.of(new RuleSet(null, null, null, null, null, List.of(onItem), null))) {
-			if (ContactFields.isContact(f.field())) {
+			if (FieldPolicy.isContact(f.field())) {
 				out.add(contact(id, f.field()));
 			}
 		}
