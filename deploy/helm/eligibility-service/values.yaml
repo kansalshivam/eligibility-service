@@ -50,9 +50,11 @@ authJwksUrl: ""
 # Only these pods may call the service. Required while enabled: name your gateway's and Studio's public-service pods
 # by their labels, for example
 #   allowFrom:
-#     - podLabels: { app: your-gateway }
-#       namespace: your-gateway-namespace   # leave out when it is the same namespace as this service
-#     - podLabels: { app: your-public-service }
+#     - podLabels: { app: kong }             # the gateway on DIGIT 3.0
+#       namespace: egov                      # leave out when it is the same namespace as this service
+#     - podLabels: { app: public-service }   # Studio's public-service
+#       namespace: studio
+# Name each caller by its app label. Never by a label many pods share (such as group=rainmaker in Studio).
 networkPolicy:
   enabled: true
   allowFrom: []

@@ -63,7 +63,7 @@ Developers: [Studio](#connect-it-to-digit-studio), [LnP](#connect-it-to-lnp), [A
 | A DIGIT token that may write to MDMS | `your-token` |
 | The roles (Keycloak realm roles) that may publish rules, and those that may approve sensitive fields | on DIGIT Studio: `STUDIO_DESIGNER,STUDIO_ADMIN`; the approver role is your choice |
 | Where logins come from: the token issuer without the realm | `https://your-host.org/keycloak/realms/` |
-| The labels of the pods that call the service: your gateway and Studio's public-service | `app: your-gateway` |
+| The labels and namespaces of the pods that call the service: the gateway and Studio's public-service | on DIGIT 3.0: `app: kong` in `egov`, `app: public-service` in `studio`. Use the app label only, never a label many pods share |
 
 The cluster must already have MDMS v2, the DIGIT Registry, the Kong gateway and the config map `egov-service-host` with the keys
 `mdms-v2` and `registry`. LnP is needed only for rules about licences it issued.
@@ -88,9 +88,10 @@ sensitiveApproverRoles: "YOUR_APPROVER_ROLE"         # who may publish rules tha
 authIssuerPrefix: "https://your-host.org/keycloak/realms/"
 networkPolicy:
   allowFrom:                                         # only these pods may call the service
-    - podLabels: { app: your-gateway }
-      namespace: your-gateway-namespace              # leave out if it is the namespace of this service
-    - podLabels: { app: your-public-service }
+    - podLabels: { app: kong }                       # the gateway on DIGIT 3.0
+      namespace: egov                                # leave out if it is the namespace of this service
+    - podLabels: { app: public-service }             # Studio's public-service
+      namespace: studio
 ```
 
 ```
