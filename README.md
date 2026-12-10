@@ -61,7 +61,7 @@ Developers: [Studio](#connect-it-to-digit-studio), [LnP](#connect-it-to-lnp), [A
 | The web address of the product that shows the screens | `https://your-host.org` |
 | An account (tenant) id | `YOUR_ACCOUNT` |
 | A DIGIT token that may write to MDMS | `your-token` |
-| The roles (Keycloak realm roles) that may publish rules, and those that may approve sensitive fields | `YOUR_RULE_WRITER_ROLE`, `YOUR_APPROVER_ROLE` |
+| The roles (Keycloak realm roles) that may publish rules, and those that may approve sensitive fields | on DIGIT Studio: `STUDIO_DESIGNER,STUDIO_ADMIN`; the approver role is your choice |
 | Where logins come from: the token issuer without the realm | `https://your-host.org/keycloak/realms/` |
 | The labels of the pods that call the service: your gateway and Studio's public-service | `app: your-gateway` |
 
@@ -71,8 +71,8 @@ The cluster must already have MDMS v2, the DIGIT Registry, the Kong gateway and 
 **1. Build the image and push it.**
 
 ```
-docker build -t your-registry/eligibility-service:0.2.3 .
-docker push your-registry/eligibility-service:0.2.3
+docker build -t your-registry/eligibility-service:0.2.4 .
+docker push your-registry/eligibility-service:0.2.4
 ```
 
 **2. Install it.** The chart uses DIGIT's common chart, like Studio's calculator service. The image tag is the chart's `appVersion`.
@@ -83,7 +83,7 @@ global:
   containerRegistry: your-registry
   domain: your-host.org
 uiAllowedHostOrigins: "https://your-host.org"        # the product that shows the screens; exactly scheme://host
-publishRoles: "YOUR_RULE_WRITER_ROLE"                # who may publish rules; empty: nobody
+publishRoles: "STUDIO_DESIGNER,STUDIO_ADMIN"         # who may publish rules (Studio's designer roles); empty: nobody
 sensitiveApproverRoles: "YOUR_APPROVER_ROLE"         # who may publish rules that read sensitive fields; empty: nobody
 authIssuerPrefix: "https://your-host.org/keycloak/realms/"
 networkPolicy:
@@ -398,7 +398,7 @@ Java 25, Spring Boot 4.1.1, under `src/main/java/org/egov/eligibility`:
 
 Playwright: `pip install playwright`, then `playwright install chromium`. The tests use only your own computer.
 
-Without Docker: `./mvnw package`, then `java -jar target/eligibility-service-0.2.3.jar`. To publish from the rule screen on your own
+Without Docker: `./mvnw package`, then `java -jar target/eligibility-service-0.2.4.jar`. To publish from the rule screen on your own
 computer, add `PUBLISH_LOGIN=none` and `ELIGIBILITY_PUBLISH_DIR=published` to the environment.
 
 ## Limits
@@ -413,4 +413,6 @@ computer, add `PUBLISH_LOGIN=none` and `ELIGIBILITY_PUBLISH_DIR=published` to th
 - Rules published to a folder are seen by that one pod only, so use MDMS on a cluster.
 - The NetworkPolicy works only if the cluster's network applies policies (tested on a local kind cluster).
 - Reading the rules from MDMS is not part of `LOOKUP_BUDGET`; `MDMS_TIMEOUT` limits it.
+- Each check reads the account's rule sets from MDMS page by page, not one record by its id. With one record per version
+  this stays small, but a very large number of versions means more reads.
 - The example rules show how it works. Check them with the office that owns the law before real use.

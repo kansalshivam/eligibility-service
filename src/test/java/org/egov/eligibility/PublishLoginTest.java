@@ -108,6 +108,11 @@ class PublishLoginTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.version").value(2));
 		mvc.perform(get("/v1/rulesets/LOGIN_OK").header("X-Tenant-ID", "ACCT1")).andExpect(jsonPath("$.version").value(2));
+		// The account code in lower case is the same account: published under the realm, as written in the login.
+		publish(token(KEY, "ACCT1", "user-1", List.of("TEST_RULE_WRITER"), 300), "acct1", rules("LOGIN_OK"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.version").value(3));
+		assertThat(published.resolve("ACCT1.LOGIN_OK.v3.json")).exists();
 	}
 
 	@Test

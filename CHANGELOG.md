@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+- Publishing: an `X-Tenant-ID` naming the login's account in another case (`studio` for the realm `STUDIO`) is the same
+  account. Before, it was refused with `ELIGIBILITY_TENANT_MISMATCH`.
+- The set-up examples name Studio's designer roles (`STUDIO_DESIGNER`, `STUDIO_ADMIN`); the chart's default stays empty.
+
 ## 0.2.3
 - Publishing works with MDMS: each publish adds a new version, one above the highest MDMS returns; an older version is never
   changed. Two publishes at once: one is refused with `ELIGIBILITY_PUBLISH_CONFLICT`.

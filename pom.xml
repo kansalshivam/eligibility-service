@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>org.egov</groupId>
 	<artifactId>eligibility-service</artifactId>
-	<version>0.2.3</version>
+	<version>0.2.4</version>
 	<name>eligibility-service</name>
 	<description>DIGIT 3.0 eligibility building block: rule sets per service, checked against an applicant's answers and
 		registry records, for DIGIT Studio and LnP.</description>

@@ -142,7 +142,9 @@ public class PublishAccess {
 		if (userId == null || userId.isBlank()) {
 			throw new ApiException(401, "ELIGIBILITY_LOGIN_REQUIRED", "The login does not name a user. Sign in again.");
 		}
-		if (headerTenant != null && !headerTenant.isBlank() && !headerTenant.trim().equals(realm)) {
+		// The realm is the account (on DIGIT 3.0 the state tenant code, written in upper case); a header naming the same
+		// account in another case is the same account, and the realm is what is used.
+		if (headerTenant != null && !headerTenant.isBlank() && !headerTenant.trim().equalsIgnoreCase(realm)) {
 			throw new ApiException(403, "ELIGIBILITY_TENANT_MISMATCH",
 					"This login is for another account than the one in X-Tenant-ID.");
 		}

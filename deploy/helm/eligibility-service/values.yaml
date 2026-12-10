@@ -36,6 +36,7 @@ resources: |
 uiAllowedHostOrigins: ""
 
 # Who may publish rules from the rule screen. Role codes are the account's own (Keycloak realm roles); none is built in.
+# On DIGIT Studio the designer roles are STUDIO_DESIGNER and STUDIO_ADMIN: publishRoles: "STUDIO_DESIGNER,STUDIO_ADMIN".
 # Empty publishRoles: nobody can publish. Empty sensitiveApproverRoles: rules that read an identity number, a home
 # address or a health fact can't be published from the screen.
 publishRoles: ""

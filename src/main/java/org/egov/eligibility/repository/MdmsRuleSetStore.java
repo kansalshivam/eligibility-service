@@ -87,10 +87,11 @@ public class MdmsRuleSetStore implements RuleSetStore {
 
 	/**
 	 * Adds the rule set to MDMS as the next version for the account: one higher than any version of that code that MDMS's
-	 * search returns for the account, switched-off ones included when the search returns them. MDMS refuses a second record with the same
+	 * search returns for the account, switched-off ones included (a search without {@code isActive} returns both). MDMS refuses a second record with the same
 	 * code and version (the schema's {@code x-unique}); if someone published at the same moment, the versions are read
-	 * again and the write is tried once more. The write carries the publisher's own login and user id, so MDMS's own
-	 * access check and audit apply to that person.
+	 * again and the write is tried once more. The write carries the publisher's own login, so MDMS's own access check applies
+	 * to that person. MDMS records the writer as {@code X-Client-ID} (this service); who published is kept in the rule set's
+	 * own {@code published} record.
 	 */
 	@Override
 	public RuleSet publish(String tenantId, RuleSet ruleSet, Published published, String authorization) {

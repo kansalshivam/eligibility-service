@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: DIGIT Eligibility Service
-  version: 0.2.3
+  version: 0.2.4
   description: |
     The eligibility building block for DIGIT 3.0. Given a service's rule set (an LnP licence type or a DIGIT Studio
     service) and an applicant's answers, answers ELIGIBLE, NOT_ELIGIBLE or NEEDS_CHECK, rule by rule, with a plain
@@ -258,7 +258,7 @@ paths:
         versions are never changed. In order:
         1. Publishing must be on: a store that can save, and the publishing roles and login server set at install (409).
         2. A login with a publishing role (`PUBLISH_ROLES`), checked by the service itself. The account is the login's
-           realm; an `X-Tenant-ID` that names another account is refused (403). With `PUBLISH_LOGIN=none` (file store,
+           realm; an `X-Tenant-ID` that names another account is refused (403); case is ignored. With `PUBLISH_LOGIN=none` (file store,
            one computer only) no login is checked and the account comes from `X-Tenant-ID`.
         3. No errors in the rule set, checked against the service's form when `formSchema` is given (400).
         4. A rule set that reads a field needing approval (identity number, home address or location, health) must list
@@ -304,7 +304,7 @@ paths:
                 type: object
                 properties:
                   block: { type: string, example: eligibility }
-                  blockVersion: { type: string, example: 0.2.3 }
+                  blockVersion: { type: string, example: 0.2.4 }
                   contractVersion: { type: string, example: '1.1' }
                   pluginPath: { type: string }
                   worksAt: { type: array, items: { type: string } }
@@ -467,7 +467,7 @@ components:
             action: { type: string, nullable: true, example: ACTION_1 }
             outcome: { type: string, enum: [ELIGIBLE, NOT_ELIGIBLE, NEEDS_CHECK, NOT_CHECKED] }
             flaggedForOfficer: { type: boolean }
-            blockVersion: { type: string, example: 0.2.3 }
+            blockVersion: { type: string, example: 0.2.4 }
             checkedAt: { type: string, format: date-time, description: Not with NOT_CHECKED }
             ruleSet: { type: object, description: Not with NOT_CHECKED, properties: { code: { type: string }, version: { type: integer } } }
             settingsNotes: { type: array, items: { type: string }, description: 'Settings of the step that were wrong, and what was used' }
