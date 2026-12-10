@@ -235,7 +235,7 @@ $('submitApp').onclick = async () => {
   const ev = eventConfig();
   // What a workflow step does: call the block named in the event, with the application (no applicant details).
   const body = { context: { tenantId: TENANT, serviceCode: setup.serviceCode, applicationNumber: number, currentState: 'DRAFT',
-      action: ev.trigger.action, triggeredBy: 'ON_ACTION' }, config: ev.post[0].config, application: { serviceDetails } };
+      action: ev.trigger.action, triggeredBy: 'EVENT_RUNNER' }, config: ev.post[0].config, application: { serviceDetails } };
   $('callOut').textContent = 'POST ' + BASE + '/v1/studio/_plugin\n' + JSON.stringify(body, null, 2);
   if ($('blockDown').checked) {
     // What a host does with an optional step that fails: it logs it and goes on, and keeps no result.
